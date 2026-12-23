@@ -16,6 +16,7 @@ require_once dirname(__DIR__) . '/requesters/present.php';
 require_once __DIR__ . '/queries.php';
 require_once __DIR__ . '/present.php';
 require_once __DIR__ . '/write.php';
+require_once __DIR__ . '/source.php';
 require_once __DIR__ . '/transition.php';
 require_once __DIR__ . '/dispatch.php';
 require_once dirname(__DIR__) . '/messages/queries.php';

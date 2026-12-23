@@ -164,6 +164,10 @@ if ($canOthers) {
         }
     }
 }
+$source = ticket_source_from_request();                                                    // db/017: where it was reported from
+if ($source === false) {
+    $errors['source_url'] = 'That page is not one of your applications, so a ticket cannot be filed from it.';
+}
 $custom = request_custom();
 $cv = [];
 if ($custom !== null) {
@@ -178,13 +182,13 @@ if ($errors !== []) {
 }
 $f = ['subject' => $subject, 'body' => $body, 'as_note' => $canOthers && hd_yes('as_note', false), 'requester_id' => $requesterId, 'submitter_member_id' => $submitter, 'queue_id' => $queue, 'category_id' => $category,
       'type_id' => $type, 'priority' => $priority, 'tags' => $tags, 'custom' => $cv, 'due_at' => $due, 'cc_requester_ids' => array_values(array_unique($ccIds)), 'external_id' => $externalId,
-      'channel' => $isAgent ? 'agent' : 'web', 'assign' => true];
+      'channel' => $isAgent ? 'agent' : 'web', 'assign' => true, 'source' => $source ?: null];
 $r = hd_guard($pdo, static function () use ($pdo, $me, $f, $onBehalfOf, $submitter): array {
     $pdo->beginTransaction();
     $r = create_ticket($pdo, $f, $me);
     $t = ticket_facts($pdo, $r['id']);
     ticket_log($pdo, $t, 'ticket.create', ['after' => ['number' => $r['number'], 'requester_id' => $f['requester_id'], 'queue_id' => $f['queue_id'], 'priority' => $f['priority'], 'channel' => $f['channel'],
-        'on_behalf_of' => $onBehalfOf ?? ($submitter !== null ? $f['requester_id'] : null), 'category_id' => $f['category_id'], 'external_id' => $f['external_id']]]);
+        'on_behalf_of' => $onBehalfOf ?? ($submitter !== null ? $f['requester_id'] : null), 'category_id' => $f['category_id'], 'external_id' => $f['external_id']] + ($f['source'] === null ? [] : ['source_app' => $f['source']['app'], 'source_path' => $f['source']['path'], 'source_title' => $f['source']['title']])]);
     notify($pdo, ['requester_id' => $f['requester_id']], 'created', $r['id'], $r['number'] . ': ' . $f['subject'], 'Your request ' . $r['number'] . ' "' . $f['subject'] . '" was opened. ' . requester_link_words($t, $r['raw_link']), null, 'created:' . $r['id']);
     if ($r['assignee_member_id'] !== null && $r['assignee_kind'] !== 'agent') {
         notify($pdo, ['member_id' => $r['assignee_member_id']], 'assigned', $r['id'], $r['number'] . ' is yours: ' . $f['subject'], $r['number'] . ' "' . $f['subject'] . '" was assigned to you. See it here: ' . app_url('/tickets/' . $r['id']), null, 'assigned:' . $r['id'] . ':' . $r['assignee_member_id']);

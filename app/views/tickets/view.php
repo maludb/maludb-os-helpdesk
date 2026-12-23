@@ -13,6 +13,7 @@ $id = (int) $facts['ticket_id']; $sla = $t['sla_state']; $isNew = $facts['status
             <span class="fs-12 text-muted" id="ticket-head-queue"><?= e($t['queue_name']) ?> › <?= $t['assignee_name'] ? e($t['assignee_name']) . ($t['assignee_kind'] === 'agent' ? ' <i class="feather-cpu"></i>' : '') : ($internals ? 'nobody' : 'the team') ?></span>
             <span class="fs-12 text-muted ms-auto">opened <?= e(format_ts($t['created_at'], $tz, 'M j, g:i A')) ?> · last <?= e(format_ts($t['last_activity_at'], $tz, 'M j, g:i A')) ?></span>
         </div>
+        <?php if (!empty($source)): ?><div class="fs-12 mt-1" id="ticket-source"><i class="feather-map-pin"></i> Reported from <a href="<?= e($source['url']) ?>" id="ticket-source-link"><?= e(source_words($source)) ?></a> · <?= hx_link('/tickets/page?' . source_query($source), 'tickets for this page', '', 'id="ticket-source-list"') ?></div><?php endif; ?>
         <div class="fs-12 text-muted mt-1" id="ticket-viewers"><?php foreach ($t['viewers'] as $v): ?><span class="me-2"><i class="feather-eye"></i> <?= e($v['display_name']) ?> <?= $v['composing'] ? 'is replying' : 'is viewing' ?></span><?php endforeach; ?></div>
         <?php if (!$internals): ?><div class="fs-12 mt-1" id="ticket-summary"><?= $t['sla_next_due_at'] && in_array($facts['status_category'], OPEN_CATEGORIES, true) ? 'We aim to respond by ' . e(format_ts($t['sla_next_due_at'], $tz, 'D M j, g:i A')) . '.' : '' ?></div><?php endif; ?>
     </div></div>

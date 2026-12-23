@@ -35,6 +35,9 @@ function create_ticket(PDO $pdo, array $f, ?int $actorMemberId): array
                   'ch' => $f['channel'], 'cv' => json_encode((object) ($f['custom'] ?? [])), 'd' => $f['due_at'], 'e' => $f['external_id'], 'by' => $actorMemberId]);
     $row = $st->fetch();
     $id = (int) $row['id'];
+    if (!empty($f['source'])) {
+        set_ticket_source($pdo, $id, $f['source']);                                   // db/017
+    }
     foreach ($f['cc_requester_ids'] ?? [] as $rid) {
         add_follower($pdo, $id, 'cc', null, (int) $rid, $actorMemberId);
     }

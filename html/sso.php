@@ -87,5 +87,5 @@ db_apply_context($pdo);
 log_activity($pdo, 'member.sign_on', 'member', $memberId, ['request_id' => $requestId, 'after' => ['capability' => $capability, 'roles' => $claims['roles'] ?? null]]);
 
 header('Cache-Control: no-store');
-header('Location: /', true, 302);
+header('Location: ' . take_destination(), true, 302);          // the page they were on their way to (remember_destination()), else home
 exit;

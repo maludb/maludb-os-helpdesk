@@ -196,7 +196,8 @@ Screens:
 | Screen id | URL | When the user wants… |
 | --- | --- | --- |
 | `inbox` | `/inbox` | the tickets of their queues as a list through a saved view or ad-hoc filters, with needs-reply and SLA (params: `view`, `q`, `status`, `queue`, `assignee`, `priority`, `sort`) |
-| `ticket-add` | `/tickets/new` | to file a ticket for themself, on behalf of someone, or from an email (params: `requester`, `queue`, `category`, `on_behalf_of`, `from_inbound`) |
+| `ticket-add` | `/tickets/new` | to file a ticket for themself, on behalf of someone, from an email, or about a screen of another application (params: `requester`, `queue`, `category`, `on_behalf_of`, `from_inbound`, `source_app`, `source_url`, `source_title`) |
+| `tickets-for-page` | `/tickets/page` | the tickets reported from one screen of another application, as its Helpdesk button asks (params: `source_app`, `source_url`, `source_title`) |
 | `ticket-view` | `/tickets/{id}` | one ticket: the conversation and composer, the fields, the requester card, followers, links, time, SLA, the timeline |
 | `ticket-edit` | `/tickets/{id}/edit` | to change a ticket's subject, requester, organization, type, category, custom fields or due date |
 | `ticket-merge` | `/tickets/{id}/merge` | to merge this ticket into another (params: `into`) |
@@ -205,7 +206,7 @@ Actions (base `/tickets/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ticket_create` | `save.php` | **subject**, **body** (the first message), requester (a requester or an email or empty for the caller), on_behalf_of (a member the ticket is for), queue (empty routes by category then the default), category, type, priority (low or normal or high or urgent), tags[], custom (field values as JSON), due_at, external_id (a monitoring system's own key), cc[] (addresses or requesters), as_note (yes files the body as an internal note) | ticket_delete | | | `ticket.create` | member |
+| `ticket_create` | `save.php` | **subject**, **body** (the first message), requester (a requester or an email or empty for the caller), on_behalf_of (a member the ticket is for), queue (empty routes by category then the default), category, type, priority (low or normal or high or urgent), tags[], custom (field values as JSON), due_at, external_id (a monitoring system's own key), cc[] (addresses or requesters), as_note (yes files the body as an internal note), source_app (the catalog key of the application it was reported from), source_url (the address of that screen), source_title (that screen's title) | ticket_delete | | | `ticket.create` | member |
 | `ticket_update` | `save.php` | **ticket**, subject, requester, organization, type, category, due_at, custom (field values as JSON), external_id | restore prior | | | `ticket.update` | work |
 | `ticket_reply` | `reply.php` | **ticket**, **body**, attachments[] (attachment ids uploaded first), cc[] (add these to the ticket), then_status (pending or solved or open after sending), resolution_code (when then_status is solved) | — (a sent reply cannot be unsent) | | external_send | `ticket.reply` | work or own (the requester replies on their own) |
 | `ticket_note` | `note.php` | **ticket**, **body**, mentions[] (members named), attachments[] | — | | | `ticket.note` | note or work |

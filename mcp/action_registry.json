@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-10-03T20:55:32+00:00",
+    "generated_at": "2026-12-23T21:40:55+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -353,13 +353,29 @@
             "screen": "ticket-add",
             "url": "/tickets/new",
             "section": "Tickets",
-            "when": "to file a ticket for themself, on behalf of someone, or from an email",
+            "when": "to file a ticket for themself, on behalf of someone, from an email, or about a screen of another application",
             "params": [
                 "requester",
                 "queue",
                 "category",
                 "on_behalf_of",
-                "from_inbound"
+                "from_inbound",
+                "source_app",
+                "source_url",
+                "source_title"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "tickets-for-page": {
+            "screen": "tickets-for-page",
+            "url": "/tickets/page",
+            "section": "Tickets",
+            "when": "the tickets reported from one screen of another application, as its Helpdesk button asks",
+            "params": [
+                "source_app",
+                "source_url",
+                "source_title"
             ],
             "built": true,
             "stub": false
@@ -2218,6 +2234,24 @@
                     "required": false,
                     "repeated": false,
                     "hint": "yes files the body as an internal note"
+                },
+                {
+                    "name": "source_app",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the catalog key of the application it was reported from"
+                },
+                {
+                    "name": "source_url",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the address of that screen"
+                },
+                {
+                    "name": "source_title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "that screen's title"
                 }
             ],
             "undo": "ticket_delete",

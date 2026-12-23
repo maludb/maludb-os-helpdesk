@@ -103,8 +103,38 @@ function require_login(): void
         if (wants_json()) {
             json_error('unauthorized', 'Sign in required.', 401);
         }
+        remember_destination();
         redirect(launcher_url('app=' . rawurlencode(app_key())));
     }
+}
+
+/** A path inside this application and nothing else: one leading slash, no host, no control character. */
+function safe_destination(mixed $path): ?string
+{
+    return is_string($path) && strlen($path) <= 3000 && preg_match('#^/(?![/\\\\])[\x21-\x7e]*$#', $path) === 1 ? $path : null;
+}
+
+/**
+ * A person who arrives with no session is signed in by the kernel and would land on the home page. The page they asked
+ * for (a GET of a whole page) is kept for ten minutes in a cookie of this application's own, and /sso takes them there.
+ */
+function remember_destination(): void
+{
+    $path = safe_destination($_SERVER['REQUEST_URI'] ?? null);
+    if ($path === null || $path === '/' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || is_htmx_request() || headers_sent()) {
+        return;
+    }
+    setcookie('hd_next', $path, ['expires' => time() + 600, 'path' => '/', 'secure' => str_starts_with(app_url(), 'https://'), 'httponly' => true, 'samesite' => 'Lax']);
+}
+
+/** The remembered page, once: the cookie is cleared whatever it held. */
+function take_destination(): string
+{
+    $path = safe_destination($_COOKIE['hd_next'] ?? null);
+    if (isset($_COOKIE['hd_next']) && !headers_sent()) {
+        setcookie('hd_next', '', ['expires' => 1, 'path' => '/', 'secure' => str_starts_with(app_url(), 'https://'), 'httponly' => true, 'samesite' => 'Lax']);
+    }
+    return $path ?? '/';
 }
 
 /** Runs Help Desk: the super-admin, or a human holding settings.manage (db/004). */

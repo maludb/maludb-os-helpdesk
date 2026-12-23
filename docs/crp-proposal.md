@@ -61,6 +61,18 @@ How it travels is a choice (decision 1):
 
 Either way the button's shared file is copied in every application, so each application gets the same small edit.
 
+**As built (2026-12-23, the owner's request; Help Desk and Cidery only, no kernel change — route B).** Cidery's
+Helpdesk button is a menu: **New Ticket** (`/tickets/new`), **Existing Tickets** (`/tickets/page`, screen
+`tickets-for-page`) and **Dashboard** (`/`). The first two send `source_app`, `source_url` and `source_title` (the
+page's heading), rebuilt in the browser each time the menu opens because Cidery's header outlives its pages. Help Desk
+keeps them on the ticket (db/017: `source_app`, `source_path`, `source_title`, `source_url`), accepts an address only on
+the installation's own domain and an application only if the kernel says the person may open it, and shows "Reported
+from" on the form, the ticket and the list. Cidery finds Help Desk at its own address with the first label replaced by
+`helpdesk` (or `HELPDESK_URL`). A person not yet signed in to Help Desk is sent to the launcher as before; the page
+they asked for waits ten minutes in the cookie `hd_next` and `/sso` lands them on it. Not built: the record on the
+screen as a kind and id (the address carries it), the context in the MCP read tools, the button in other applications.
+Proof: `tests/crp/run.sh` (41 checks).
+
 ### 4.2 The CRP issue
 
 A CRP issue is a **ticket of a new type**, not a new kind of record. Everything Help Desk does with tickets keeps
