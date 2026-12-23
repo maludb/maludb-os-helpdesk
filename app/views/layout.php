@@ -51,7 +51,7 @@ $navlink = function (string $id, string $url, string $icon, string $label) use (
     <link rel="stylesheet" type="text/css" href="/assets/vendors/css/vendors.min.css" />
     <link rel="stylesheet" type="text/css" href="/assets/vendors/css/select2.min.css" />
     <link rel="stylesheet" type="text/css" href="/assets/css/theme.min.css" />
-    <link rel="stylesheet" type="text/css" href="/assets/css/app-overrides.css" />
+    <link rel="stylesheet" type="text/css" href="/assets/css/app-overrides.css?v=20261223b" />
 </head>
 <body>
     <!--! [Start] Navigation (the sidebar on a desktop; "More" on a phone) !-->
@@ -106,6 +106,11 @@ $navlink = function (string $id, string $url, string $icon, string $label) use (
                             <?= view('notifications/partials/bell.php', ['unread' => $unread]) ?>
                         </a>
                     </div>
+                    <?php if (($back = return_to()) !== null): /* arrived from another application's Helpdesk menu: the way back to that screen, on every page */ ?>
+                    <div class="nxl-h-item">
+                        <a href="<?= e($back['url']) ?>" class="nxl-head-link me-0 header-helpdesk header-return" id="header-return-btn" title="Back to <?= e($back['app_name'] . ($back['title'] !== null ? ' · ' . $back['title'] : '')) ?>"><i class="feather-corner-up-left"></i><span class="d-none d-md-inline">Back to <?= e($back['app_name']) ?></span></a>
+                    </div>
+                    <?php endif; ?>
                     <?= view('shared/app-switcher.php') ?>
                     <div class="nxl-h-item dark-light-theme">
                         <a href="javascript:void(0);" class="nxl-head-link me-0 dark-button"><i class="feather-moon"></i></a>
@@ -152,6 +157,9 @@ $navlink = function (string $id, string $url, string $icon, string $label) use (
 
     <!--! [Start] Main Content !-->
     <main class="nxl-container app-has-assistant-bar app-has-tabbar">
+        <?php if (($back = return_to()) !== null): /* on a phone the header has room for the arrow alone: the way back in words, above every page */ ?>
+        <a href="<?= e($back['url']) ?>" class="header-return-strip d-md-none" id="header-return-strip"><i class="feather-corner-up-left me-1"></i>Back to <?= e($back['app_name'] . ($back['title'] !== null ? ' · ' . $back['title'] : '')) ?></a>
+        <?php endif; ?>
         <div id="flash"></div>
         <div class="nxl-content" id="page-content"
              data-screen="<?= e($screen) ?>" data-entity="<?= e($entity) ?>" data-record-id="<?= e($recordId) ?>">

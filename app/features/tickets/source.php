@@ -112,3 +112,35 @@ function present_source(?array $s): ?array
 {
     return $s === null ? null : ['application' => $s['app'], 'application_name' => $s['app_name'], 'title' => $s['title'], 'url' => $s['url'], 'path' => $s['path']];
 }
+
+// ---- the way back ---------------------------------------------------------------------------------------------------
+/** How long the way back is offered after the person arrived from another application. */
+const RETURN_HOURS = 12;
+
+/**
+ * A person who opens Help Desk from another application's Helpdesk menu must be able to return to the screen they
+ * came from, from every page here. Any whole-page GET that names a source (the new ticket, the page's tickets, the
+ * dashboard) stores it in the session; the header shows it until they arrive from somewhere else or it lapses.
+ * Called by require_login() for a signed-in person.
+ */
+function remember_return(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || !isset($_GET['source_url']) || is_htmx_request()) {
+        return;
+    }
+    $s = ticket_source_from_request($_GET);
+    if (is_array($s)) {
+        $_SESSION['return_to'] = ['url' => $s['url'], 'app_name' => $s['app_name'], 'title' => $s['title'], 'at' => time()];
+    }
+}
+
+/** The way back, or null: {url, app_name, title}. */
+function return_to(): ?array
+{
+    $r = $_SESSION['return_to'] ?? null;
+    if (!is_array($r) || ($r['at'] ?? 0) < time() - RETURN_HOURS * 3600) {
+        unset($_SESSION['return_to']);
+        return null;
+    }
+    return $r;
+}

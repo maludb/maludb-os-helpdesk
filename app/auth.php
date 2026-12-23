@@ -106,6 +106,7 @@ function require_login(): void
         remember_destination();
         redirect(launcher_url('app=' . rawurlencode(app_key())));
     }
+    remember_return();                       // arrived from another application's Helpdesk menu: the way back stays in the header
 }
 
 /** A path inside this application and nothing else: one leading slash, no host, no control character. */

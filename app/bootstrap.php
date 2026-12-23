@@ -84,6 +84,7 @@ require_once __DIR__ . '/switcher.php';          // the application switcher (K3
 require_once __DIR__ . '/directory.php';
 require_once __DIR__ . '/mail.php';
 require_once __DIR__ . '/features/shell/nav.php';
+require_once __DIR__ . '/features/tickets/source.php';    // where a person came from (db/017): the source of a ticket and the way back in the header
 require_once __DIR__ . '/picker.php';
 
 // A JSON caller (the kernel's actions server, an approval replay) never receives PHP's own

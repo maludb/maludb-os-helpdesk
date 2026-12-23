@@ -71,7 +71,10 @@ from" on the form, the ticket and the list. Cidery finds Help Desk at its own ad
 `helpdesk` (or `HELPDESK_URL`). A person not yet signed in to Help Desk is sent to the launcher as before; the page
 they asked for waits ten minutes in the cookie `hd_next` and `/sso` lands them on it. Not built: the record on the
 screen as a kind and id (the address carries it), the context in the MCP read tools, the button in other applications.
-Proof: `tests/crp/run.sh` (41 checks).
+The way back (same day): any whole-page GET naming a source (the Dashboard link sends it too) stores it in the session
+(`remember_return()`), and the header of every page shows "Back to Cidery" linked to that screen for twelve hours or until
+the person arrives from another screen; on a phone the arrow is in the header and the words in a strip above the page.
+Proof: `tests/crp/run.sh` (51 checks).
 
 ### 4.2 The CRP issue
 

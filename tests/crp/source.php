@@ -90,11 +90,32 @@ $j2 = jar();
 req('POST', '/tickets/save.php', ['jar' => $j2, 'form' => ['subject' => 'x']]);
 req('GET', '/', ['jar' => $j2]);
 $r = req('GET', handoff(26), ['jar' => $j2]);
-ok(($r['location'] ?? '') === '/', 'a POST or the home page with no session keeps no destination');
+ok(($r['location'] ?? '') === '/', 'a POST or the bare home page with no session keeps no destination');
 
-echo "6. the rule for the installation's domain\n";
+echo "6. the way back to the screen they came from\n";
+[$jb] = sign_on(26);
+$r = page($jb, '/');
+ok($r['code'] === 200 && !str_contains($r['body'], 'id="header-return-btn"'), 'opened from the launcher: no way back in the header');
+$r = page($jb, '/tickets/new?' . $qs);
+ok(str_contains($r['body'], 'id="header-return-btn"') && str_contains($r['body'], 'href="' . htmlspecialchars($url) . '" class="nxl-head-link me-0 header-helpdesk header-return"') && str_contains($r['body'], 'Back to Cidery'), 'opened from the page: the header says Back to Cidery, linked to that page');
+foreach (['/', '/my-tickets', '/tickets/' . $t1, '/tickets/new', '/kb/'] as $path) {
+    $r = page($jb, $path);
+    ok($r['code'] === 200 && str_contains($r['body'], 'id="header-return-btn"') && str_contains($r['body'], 'href="' . htmlspecialchars($url) . '" class="nxl-head-link'), "it is still there on $path");
+}
+$url2 = 'http://127.0.0.1:9000/purchase-orders/view.php?id=7';
+$r = page($jb, '/?' . http_build_query(['source_app' => 'cidery', 'source_url' => $url2, 'source_title' => 'PO 7']));
+ok($r['code'] === 200 && str_contains($r['body'], 'href="' . htmlspecialchars($url2) . '" class="nxl-head-link') && str_contains($r['body'], 'Cidery · PO 7'), 'the Dashboard opened from another page: the way back is that page now');
+$r = page($jb, '/?' . http_build_query(['source_app' => 'cidery', 'source_url' => 'http://evil.example/x']));
+ok($r['code'] === 200 && str_contains($r['body'], 'href="' . htmlspecialchars($url2) . '" class="nxl-head-link') && !str_contains($r['body'], 'evil.example'), 'an address on another domain never becomes the way back');
+$jn = jar();
+req('GET', '/?' . http_build_query(['source_app' => 'cidery', 'source_url' => $url2]), ['jar' => $jn]);
+$r = req('GET', handoff(26), ['jar' => $jn]);
+$r = req('GET', $r['location'] ?: '/', ['jar' => $jn]);
+ok($r['code'] === 200 && str_contains($r['body'], 'id="header-return-btn"') && str_contains($r['body'], 'href="' . htmlspecialchars($url2) . '" class="nxl-head-link'), 'not signed in, the Dashboard from a page: after the kernel signs them in, the way back is there');
+
+echo "7. the rule for the installation's domain\n";
 $check = static function (string $appUrl, string $src): string {
-    $code = 'require "app/bootstrap.php"; require "app/features/tickets/source.php"; $s = ticket_source_from_request(["source_app" => "cidery", "source_url" => $argv[1]]); echo $s === false ? "refused" : $s["url"];';
+    $code = 'require "app/bootstrap.php"; $s = ticket_source_from_request(["source_app" => "cidery", "source_url" => $argv[1]]); echo $s === false ? "refused" : $s["url"];';
     return trim((string) shell_exec('APP_URL=' . escapeshellarg($appUrl) . ' php -r ' . escapeshellarg($code) . ' ' . escapeshellarg($src) . ' 2>&1'));
 };
 ok($check('https://helpdesk.example.com', 'https://cidery.example.com/batches/?q=1') === 'https://cidery.example.com/batches/?q=1', 'helpdesk.example.com accepts cidery.example.com');
