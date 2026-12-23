@@ -4,17 +4,12 @@ $id = $cur['ticket_id'] ?? null; $screen = $cur === null ? 'ticket-add' : 'ticke
 <div class="main-content" id="<?= e($screen) ?>-content">
     <form method="post" action="/tickets/save.php" hx-post="/tickets/save.php" hx-target="#flash" id="ticket-form">
         <?= csrf_field() ?><?php if ($id !== null): ?><input type="hidden" name="ticket" value="<?= (int) $id ?>"><?php endif; ?>
-        <?php if (!empty($source)): ?>
+        <?php if (!empty($source) && $cur === null): ?>
         <input type="hidden" name="source_app" value="<?= e($source['app']) ?>"><input type="hidden" name="source_url" value="<?= e($source['url']) ?>"><input type="hidden" name="source_title" value="<?= e($source['title'] ?? '') ?>">
-        <div class="card mb-3" id="ticket-form-source"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-            <span class="avatar-text avatar-sm rounded"><i class="feather-map-pin"></i></span>
-            <div class="flex-grow-1"><div class="fs-12 text-muted">Reported from</div><div class="fw-semibold" id="ticket-form-source-words"><?= e(source_words($source)) ?></div></div>
-            <a href="<?= e($source['url']) ?>" class="btn btn-light btn-touch" id="ticket-form-source-back"><i class="feather-corner-up-left me-1"></i>Back to the page</a>
-            <?= hx_link('/tickets/page?' . source_query($source), 'Tickets for this page', 'btn btn-light btn-touch', 'id="ticket-form-source-list"') ?>
-        </div></div>
         <?php endif; ?>
+        <div class="row g-3 mb-3" id="ticket-form-top">
         <?php if ($cur === null): ?>
-        <div class="card mb-3" id="ticket-form-who"><div class="card-header"><h5 class="card-title mb-0">Who is it for</h5></div><div class="card-body">
+        <div class="col-lg-6"><div class="card h-100 mb-0" id="ticket-form-who"><div class="card-header"><h5 class="card-title mb-0">Who is it for</h5></div><div class="card-body">
             <label class="d-flex align-items-center gap-2 border rounded px-3 mb-2 btn-touch" for="ticket-form-for-me"><input type="radio" class="form-check-input mt-0" name="for" value="me" id="ticket-form-for-me" <?= !$onBehalfOf && !$forCustomer ? 'checked' : '' ?>>Me</label>
             <?php if ($canOnBehalf): ?>
             <label class="d-flex align-items-center gap-2 border rounded px-3 mb-2 btn-touch" for="ticket-form-for-member" id="ticket-form-for-member-label"><input type="radio" class="form-check-input mt-0" name="for" value="member" id="ticket-form-for-member" <?= $onBehalfOf ? 'checked' : '' ?>>Someone else here</label>
@@ -41,8 +36,27 @@ $id = $cur['ticket_id'] ?? null; $screen = $cur === null ? 'ticket-add' : 'ticke
             })();
             </script>
             <?php endif; ?>
-        </div></div>
+        </div></div></div>
         <?php endif; ?>
+        <div class="<?= $cur === null ? 'col-lg-6' : 'col-12' ?>"><div class="card h-100 mb-0" id="ticket-form-context"><div class="card-header"><h5 class="card-title mb-0">Context</h5></div><div class="card-body">
+            <div class="row g-2 mb-3">
+                <div class="col-sm-5"><div class="fs-12 text-muted">Module</div><div class="fw-semibold" id="ticket-form-context-module"><?= !empty($source) ? e($source['app_name']) : '<span class="text-muted fw-normal">—</span>' ?></div></div>
+                <div class="col-sm-7"><div class="fs-12 text-muted">Screen</div><div class="fw-semibold text-break" id="ticket-form-context-screen"><?= !empty($source) ? e($source['title'] ?? $source['path']) : '<span class="text-muted fw-normal">—</span>' ?></div></div>
+            </div>
+            <?php if (!empty($source)): ?>
+            <div class="d-flex flex-wrap gap-1 mb-3" id="ticket-form-source">
+                <a href="<?= e($source['url']) ?>" class="btn btn-light btn-touch" id="ticket-form-source-back"><i class="feather-corner-up-left me-1"></i>Back to the screen</a>
+                <?= hx_link('/tickets/page?' . source_query($source), 'Tickets for this screen', 'btn btn-light btn-touch', 'id="ticket-form-source-list"') ?>
+            </div>
+            <?php else: ?>
+            <div class="fs-12 text-muted mb-3" id="ticket-form-context-none">The module and the screen are filled in when the ticket is opened from the Helpdesk menu of an application's screen.</div>
+            <?php endif; ?>
+            <label class="form-label fs-12 text-muted" for="ticket-form-field-test-case">Test case (only if this is about an existing test case)</label>
+            <input type="text" name="test_case" id="ticket-form-field-test-case" class="form-control btn-touch mb-3" maxlength="200" placeholder="Its number or name" value="<?= e($cur['test_case'] ?? '') ?>">
+            <label class="form-label fs-12 text-muted" for="ticket-form-field-business-process">Business process</label>
+            <input type="text" name="business_process" id="ticket-form-field-business-process" class="form-control btn-touch" maxlength="200" placeholder="For example: Purchase to pay" value="<?= e($cur['business_process'] ?? '') ?>">
+        </div></div></div>
+        </div>
         <div class="card mb-3"><div class="card-header"><h5 class="card-title mb-0">The request</h5></div><div class="card-body">
             <label class="form-label fs-12 text-muted" for="ticket-form-field-subject">Subject</label>
             <input type="text" name="subject" id="ticket-form-field-subject" class="form-control btn-touch mb-3" maxlength="300" required value="<?= e($cur['subject'] ?? ($prefill['subject'] ?? '')) ?>">

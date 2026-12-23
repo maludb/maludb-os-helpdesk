@@ -144,3 +144,12 @@ function return_to(): ?array
     }
     return $r;
 }
+
+// ---- the context a person types (db/018) ------------------------------------------------------------------------------
+/** One line of words from the request (`test_case`, `business_process`): null when empty, false when over 200 characters. */
+function context_words(string $name): string|false|null
+{
+    $v = $_POST[$name] ?? '';
+    $v = is_scalar($v) ? trim((string) preg_replace('/\s+/u', ' ', (string) $v)) : '';
+    return $v === '' ? null : (mb_strlen($v) > 200 ? false : $v);
+}

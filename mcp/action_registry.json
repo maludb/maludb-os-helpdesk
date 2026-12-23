@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-23T21:40:55+00:00",
+    "generated_at": "2026-12-23T22:51:33+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -2252,6 +2252,16 @@
                     "required": false,
                     "repeated": false,
                     "hint": "that screen's title"
+                },
+                {
+                    "name": null,
+                    "note": "test_case (the existing test case it is about"
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the business process it belongs to"
                 }
             ],
             "undo": "ticket_delete",
@@ -2316,6 +2326,18 @@
                 },
                 {
                     "name": "external_id",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "test_case",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "business_process",
                     "required": false,
                     "repeated": false,
                     "hint": ""

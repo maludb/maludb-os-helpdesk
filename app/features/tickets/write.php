@@ -38,6 +38,9 @@ function create_ticket(PDO $pdo, array $f, ?int $actorMemberId): array
     if (!empty($f['source'])) {
         set_ticket_source($pdo, $id, $f['source']);                                   // db/017
     }
+    if (($f['test_case'] ?? null) !== null || ($f['business_process'] ?? null) !== null) {          // db/018
+        $pdo->prepare('UPDATE tickets SET test_case = :t, business_process = :b WHERE id = :id')->execute(['t' => $f['test_case'] ?? null, 'b' => $f['business_process'] ?? null, 'id' => $id]);
+    }
     foreach ($f['cc_requester_ids'] ?? [] as $rid) {
         add_follower($pdo, $id, 'cc', null, (int) $rid, $actorMemberId);
     }
@@ -134,7 +137,7 @@ function set_ticket_fields(PDO $pdo, int $ticketId, array $fields, int $by): arr
     $before = [];
     $after = [];
     $set = [];
-    foreach (['priority', 'type_id', 'category_id', 'due_at', 'subject', 'requester_id', 'organization_id', 'external_id'] as $k) {
+    foreach (['priority', 'type_id', 'category_id', 'due_at', 'subject', 'requester_id', 'organization_id', 'external_id', 'test_case', 'business_process'] as $k) {
         if (!array_key_exists($k, $fields)) {
             continue;
         }

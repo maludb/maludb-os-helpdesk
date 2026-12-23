@@ -11,6 +11,10 @@ for (const width of [1280, 375]) {
   const page = await browser.newPage({ viewport: { width, height: 800 } });
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(handoff(27)); await page.goto(B + '/tickets/new');
+  const who = await page.locator('#ticket-form-who').boundingBox(), ctx = await page.locator('#ticket-form-context').boundingBox();
+  if (width >= 992) { ok(Math.abs(who.y - ctx.y) < 2 && ctx.x >= who.x + who.width && Math.abs(who.width - ctx.width) < 4 && Math.abs(who.height - ctx.height) < 2, `${width}: Who is it for on the left half, Context on the right half, the same height`); }
+  else { ok(ctx.y >= who.y + who.height && ctx.x + ctx.width <= width, `${width}: on a phone Context is under Who is it for, inside the screen`); }
+  if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/form-${width}.png` }); }
   const vis = async () => [await page.isVisible('#ticket-form-field-on-behalf-of-open'), await page.isVisible('#ticket-form-field-requester-name'), await page.isVisible('#ticket-form-field-requester-email')].join();
   ok(await vis() === 'false,false,false', `${width}: Me is chosen: no person picker, no name, no email`);
   await page.check('#ticket-form-for-member');
@@ -23,8 +27,8 @@ for (const width of [1280, 375]) {
   ok(await vis() === 'false,false,false', `${width}: back to Me: both hidden again`);
   await page.fill('#ticket-form-field-subject', `SMOKE who is it for ${width}`); await page.fill('#ticket-form-field-body', 'For me, after typing a customer.');
   await Promise.all([page.waitForURL(/\/tickets\/\d+/), page.click('#ticket-form button[type=submit]')]);
-  const who = await (await page.request.get(page.url(), { headers: { Accept: 'application/json' } })).json();
-  ok((who.data?.requester?.display_name ?? '') !== 'SMOKE Left Behind' && !JSON.stringify(who.data?.requester ?? {}).includes('left-behind'), `${width}: the ticket is mine: the hidden name and email were not sent`);
+  const filed = await (await page.request.get(page.url(), { headers: { Accept: 'application/json' } })).json();
+  ok((filed.data?.requester?.display_name ?? '') !== 'SMOKE Left Behind' && !JSON.stringify(filed.data?.requester ?? {}).includes('left-behind'), `${width}: the ticket is mine: the hidden name and email were not sent`);
   await page.goto(B + '/tickets/new?on_behalf_of=26');
   ok(await vis() === 'true,false,false', `${width}: opened for a named person: the picker shows from the start`);
   await page.close();

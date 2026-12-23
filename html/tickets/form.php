@@ -17,7 +17,7 @@ if ($id !== null) {
 }
 $canOnBehalf = has_right('tickets.view_queue') || has_right('tickets.work');
 $categories = array_values(array_filter(find_category_tree($pdo), static fn (array $c): bool => $canOnBehalf || $c['requester_visible']));
-$source = $cur === null ? ticket_source_from_request() : null;                        // db/017: the screen another application's Helpdesk button was pressed on
+$source = $cur === null ? ticket_source_from_request() : ticket_source($pdo, (int) $id);                       // db/017: the screen another application's Helpdesk button was pressed on
 if ($source === false) {
     refuse(422, 'That page is not one of your applications, so a ticket cannot be filed from it.');
 }
@@ -27,7 +27,7 @@ $data = ['cur' => $cur, 'source' => $source, 'queues' => $canOnBehalf ? find_que
 $screen = $cur === null ? 'ticket-add' : 'ticket-edit';
 log_screen_view($pdo, $screen);
 if (wants_json()) {
-    respond_screen(['ticket' => $cur === null ? null : ['ticket_id' => $cur['ticket_id'], 'number' => $cur['number'], 'subject' => $cur['subject'], 'type_id' => $cur['type_id'], 'category_id' => $cur['category_id'], 'due_at' => json_ts($cur['due_at']), 'custom_values' => (object) $cur['custom_values']],
+    respond_screen(['ticket' => $cur === null ? null : ['ticket_id' => $cur['ticket_id'], 'number' => $cur['number'], 'subject' => $cur['subject'], 'type_id' => $cur['type_id'], 'category_id' => $cur['category_id'], 'due_at' => json_ts($cur['due_at']), 'test_case' => $cur['test_case'], 'business_process' => $cur['business_process'], 'custom_values' => (object) $cur['custom_values']],
         'can_file_for_others' => $canOnBehalf, 'queues' => array_map(static fn (array $q): array => ['queue_id' => $q['queue_id'], 'name' => $q['name']], $data['queues']), 'categories' => array_map('present_category', $categories),
         'source' => present_source($source ?? null), 'types' => array_map('present_type', $data['types']), 'fields' => array_map('present_field', $data['fieldDefs']), 'priorities' => array_keys(PRIORITY_COLORS)]);
 }

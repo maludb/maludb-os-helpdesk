@@ -43,6 +43,14 @@ if ($id !== null) {
     if (req_has('due_at')) {
         $fields['due_at'] = request_when('due_at', $errors, 'The due date');
     }
+    foreach (['test_case' => 'The test case', 'business_process' => 'The business process'] as $k => $label) {            // db/018
+        if (req_has($k)) {
+            $fields[$k] = context_words($k);
+            if ($fields[$k] === false) {
+                $errors[$k] = $label . ' is one line, up to 200 characters.';
+            }
+        }
+    }
     if (req_has('external_id')) {
         $fields['external_id'] = (string) req_val('external_id') === '' ? null : mb_substr((string) req_val('external_id'), 0, 200);
     }
@@ -168,6 +176,12 @@ $source = ticket_source_from_request();                                         
 if ($source === false) {
     $errors['source_url'] = 'That page is not one of your applications, so a ticket cannot be filed from it.';
 }
+$context = ['test_case' => context_words('test_case'), 'business_process' => context_words('business_process')];        // db/018
+foreach (['test_case' => 'The test case', 'business_process' => 'The business process'] as $k => $label) {
+    if ($context[$k] === false) {
+        $errors[$k] = $label . ' is one line, up to 200 characters.';
+    }
+}
 $custom = request_custom();
 $cv = [];
 if ($custom !== null) {
@@ -182,13 +196,13 @@ if ($errors !== []) {
 }
 $f = ['subject' => $subject, 'body' => $body, 'as_note' => $canOthers && hd_yes('as_note', false), 'requester_id' => $requesterId, 'submitter_member_id' => $submitter, 'queue_id' => $queue, 'category_id' => $category,
       'type_id' => $type, 'priority' => $priority, 'tags' => $tags, 'custom' => $cv, 'due_at' => $due, 'cc_requester_ids' => array_values(array_unique($ccIds)), 'external_id' => $externalId,
-      'channel' => $isAgent ? 'agent' : 'web', 'assign' => true, 'source' => $source ?: null];
+      'channel' => $isAgent ? 'agent' : 'web', 'assign' => true, 'source' => $source ?: null] + $context;
 $r = hd_guard($pdo, static function () use ($pdo, $me, $f, $onBehalfOf, $submitter): array {
     $pdo->beginTransaction();
     $r = create_ticket($pdo, $f, $me);
     $t = ticket_facts($pdo, $r['id']);
     ticket_log($pdo, $t, 'ticket.create', ['after' => ['number' => $r['number'], 'requester_id' => $f['requester_id'], 'queue_id' => $f['queue_id'], 'priority' => $f['priority'], 'channel' => $f['channel'],
-        'on_behalf_of' => $onBehalfOf ?? ($submitter !== null ? $f['requester_id'] : null), 'category_id' => $f['category_id'], 'external_id' => $f['external_id']] + ($f['source'] === null ? [] : ['source_app' => $f['source']['app'], 'source_path' => $f['source']['path'], 'source_title' => $f['source']['title']])]);
+        'on_behalf_of' => $onBehalfOf ?? ($submitter !== null ? $f['requester_id'] : null), 'category_id' => $f['category_id'], 'external_id' => $f['external_id']] + ($f['source'] === null ? [] : ['source_app' => $f['source']['app'], 'source_path' => $f['source']['path'], 'source_title' => $f['source']['title']]) + array_filter(['test_case' => $f['test_case'], 'business_process' => $f['business_process']])]);
     notify($pdo, ['requester_id' => $f['requester_id']], 'created', $r['id'], $r['number'] . ': ' . $f['subject'], 'Your request ' . $r['number'] . ' "' . $f['subject'] . '" was opened. ' . requester_link_words($t, $r['raw_link']), null, 'created:' . $r['id']);
     if ($r['assignee_member_id'] !== null && $r['assignee_kind'] !== 'agent') {
         notify($pdo, ['member_id' => $r['assignee_member_id']], 'assigned', $r['id'], $r['number'] . ' is yours: ' . $f['subject'], $r['number'] . ' "' . $f['subject'] . '" was assigned to you. See it here: ' . app_url('/tickets/' . $r['id']), null, 'assigned:' . $r['id'] . ':' . $r['assignee_member_id']);
