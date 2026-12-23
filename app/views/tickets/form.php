@@ -14,13 +14,32 @@ $id = $cur['ticket_id'] ?? null; $screen = $cur === null ? 'ticket-add' : 'ticke
         </div></div>
         <?php endif; ?>
         <?php if ($cur === null): ?>
-        <div class="card mb-3"><div class="card-header"><h5 class="card-title mb-0">Who is it for</h5></div><div class="card-body">
+        <div class="card mb-3" id="ticket-form-who"><div class="card-header"><h5 class="card-title mb-0">Who is it for</h5></div><div class="card-body">
             <label class="d-flex align-items-center gap-2 border rounded px-3 mb-2 btn-touch" for="ticket-form-for-me"><input type="radio" class="form-check-input mt-0" name="for" value="me" id="ticket-form-for-me" <?= !$onBehalfOf && !$forCustomer ? 'checked' : '' ?>>Me</label>
             <?php if ($canOnBehalf): ?>
             <label class="d-flex align-items-center gap-2 border rounded px-3 mb-2 btn-touch" for="ticket-form-for-member" id="ticket-form-for-member-label"><input type="radio" class="form-check-input mt-0" name="for" value="member" id="ticket-form-for-member" <?= $onBehalfOf ? 'checked' : '' ?>>Someone else here</label>
-            <div class="mb-2"><?= picker_field(['id' => 'ticket-form-field-on-behalf-of', 'name' => 'on_behalf_of', 'source' => 'person', 'value' => $onBehalfOf, 'placeholder' => 'Choose a person…', 'search' => 'Search people…', 'labelledby' => 'ticket-form-for-member-label']) ?></div>
+            <div class="mb-2<?= $onBehalfOf ? '' : ' d-none' ?>" id="ticket-form-for-member-fields" data-for="member"><?= picker_field(['id' => 'ticket-form-field-on-behalf-of', 'name' => 'on_behalf_of', 'source' => 'person', 'value' => $onBehalfOf, 'placeholder' => 'Choose a person…', 'search' => 'Search people…', 'labelledby' => 'ticket-form-for-member-label']) ?></div>
             <label class="d-flex align-items-center gap-2 border rounded px-3 mb-2 btn-touch" for="ticket-form-for-customer"><input type="radio" class="form-check-input mt-0" name="for" value="customer" id="ticket-form-for-customer" <?= $forCustomer ? 'checked' : '' ?>>A customer or outside person</label>
-            <div class="row g-2"><div class="col-6"><input type="text" name="requester_name" id="ticket-form-field-requester-name" class="form-control btn-touch" placeholder="Their name" maxlength="120"></div><div class="col-6"><input type="email" name="requester_email" id="ticket-form-field-requester-email" class="form-control btn-touch" placeholder="their@email" maxlength="200"></div></div>
+            <div class="row g-2<?= $forCustomer ? '' : ' d-none' ?>" id="ticket-form-for-customer-fields" data-for="customer"><div class="col-6"><input type="text" name="requester_name" id="ticket-form-field-requester-name" class="form-control btn-touch" placeholder="Their name" maxlength="120"></div><div class="col-6"><input type="email" name="requester_email" id="ticket-form-field-requester-email" class="form-control btn-touch" placeholder="their@email" maxlength="200"></div></div>
+            <noscript><style>#ticket-form-for-member-fields { display: block !important; } #ticket-form-for-customer-fields { display: flex !important; }</style></noscript>
+            <script>
+            /* The person picker shows only for "Someone else here", the name and email only for "A customer or outside person". What is hidden is
+               disabled too, so a value left in it is not sent with the form. */
+            (function () {
+                var card = document.getElementById('ticket-form-who');
+                if (!card) { return; }
+                function show() {
+                    var chosen = (card.querySelector('input[name="for"]:checked') || {}).value;
+                    card.querySelectorAll('[data-for]').forEach(function (box) {
+                        var on = box.getAttribute('data-for') === chosen;
+                        box.classList.toggle('d-none', !on);
+                        box.querySelectorAll('input, button, select, textarea').forEach(function (el) { el.disabled = !on; });
+                    });
+                }
+                card.addEventListener('change', function (e) { if (e.target.name === 'for') { show(); } });
+                show();
+            })();
+            </script>
             <?php endif; ?>
         </div></div>
         <?php endif; ?>

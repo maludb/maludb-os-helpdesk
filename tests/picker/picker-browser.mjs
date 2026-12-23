@@ -17,7 +17,7 @@ const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('c
 await page.goto(handoff(27)); await page.waitForLoadState('networkidle');
 
 // ---- the person picker on the new-request form
-await page.goto(B + '/tickets/new'); await page.waitForSelector('#ticket-form-field-on-behalf-of-open');
+await page.goto(B + '/tickets/new'); await page.check('#ticket-form-for-member'); await page.waitForSelector('#ticket-form-field-on-behalf-of-open');
 await page.screenshot({ path: S + '/1-form-desktop.png' });
 await page.click('#ticket-form-field-on-behalf-of-open');
 await page.waitForSelector('#record-picker.show'); await page.waitForSelector('#record-picker-list .record-picker-row');
@@ -70,7 +70,7 @@ ok('Save through the picker assigns the ticket (the page shows Lena)', (await pa
 // ---- phone, light and dark
 const phone = await browser.newContext({ viewport: { width: 375, height: 740 }, storageState: await ctx.storageState() });
 const p2 = await phone.newPage(); p2.on('pageerror', e => errors.push(e.message));
-await p2.goto(B + '/tickets/new'); await p2.waitForSelector('#ticket-form-field-on-behalf-of-open');
+await p2.goto(B + '/tickets/new'); await p2.check('#ticket-form-for-member'); await p2.waitForSelector('#ticket-form-field-on-behalf-of-open');
 ok('no horizontal scroll at 375px', await p2.evaluate(() => document.documentElement.scrollWidth <= 375));
 await p2.screenshot({ path: S + '/3-form-phone.png' });
 await p2.click('#ticket-form-field-on-behalf-of-open'); await p2.waitForSelector('#record-picker.show'); await p2.waitForSelector('#record-picker .record-picker-row');
@@ -82,7 +82,7 @@ ok('rows are touch targets (' + rowH + 'px)', rowH >= 44);
 await p2.screenshot({ path: S + '/4-picker-phone.png' });
 await p2.evaluate(() => document.documentElement.classList.add('app-skin-dark')); await p2.waitForTimeout(200);
 await p2.screenshot({ path: S + '/5-picker-phone-dark.png' });
-await page.goto(B + '/tickets/new'); await page.evaluate(() => document.documentElement.classList.add('app-skin-dark'));
+await page.goto(B + '/tickets/new'); await page.check('#ticket-form-for-member'); await page.evaluate(() => document.documentElement.classList.add('app-skin-dark'));
 await page.click('#ticket-form-field-on-behalf-of-open'); await page.waitForSelector('#record-picker.show'); await page.waitForSelector('#record-picker .record-picker-row'); await page.waitForTimeout(300);
 await page.screenshot({ path: S + '/6-picker-desktop-dark.png' });
 ok('no page errors', errors.length === 0);
