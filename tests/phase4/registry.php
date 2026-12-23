@@ -1,6 +1,6 @@
 <?php
 /**
- * Proof — the application's registration is whole and consistent: the action registry regenerates from the manifest (96 actions, 40 pausing, 65 screens built) with the approval
+ * Proof — the application's registration is whole and consistent: the action registry regenerates from the manifest (105 actions, 43 pausing, 71 screens built) with the approval
  * kinds maludb-os.json declares; every log event an approval policy will match is one the handlers really write; the kernel-side wrapper's resolve block names real tools that
  * answer a plain LIST when given `q` alone; the three agents' grants name real tools, and none can do what it should not; the endpoints, services, skills and job descriptions the
  * manifest lists exist; the deploy units start the two servers; the installer's read-only plan sees no stop.
@@ -17,18 +17,18 @@ copy('bin/build_action_registry.php', "$tmp/bin/build_action_registry.php");
 symlink(realpath('docs'), "$tmp/docs"); symlink(realpath('html'), "$tmp/html");
 shell_exec('php ' . escapeshellarg("$tmp/bin/build_action_registry.php") . ' 2>&1');
 $new = json_decode((string) @file_get_contents("$tmp/mcp/action_registry.json"), true);
-ok(is_array($new) && count($new['actions']) === 96, 'built from docs/helpdesk-action-manifest.md into a scratch copy: ' . count($new['actions'] ?? []) . ' actions');
+ok(is_array($new) && count($new['actions']) === 105, 'built from docs/helpdesk-action-manifest.md into a scratch copy: ' . count($new['actions'] ?? []) . ' actions');
 $strip = function (array $r): array { unset($r['generated_at']); return $r; };
 ok($strip($new) == $strip($reg), 'the committed mcp/action_registry.json is exactly what the builder writes today (bar its timestamp)');
 exec('rm -rf ' . escapeshellarg($tmp));
 ok(str_contains((string) shell_exec('php bin/build_action_registry.php --check 2>&1; echo "exit=$?"'), 'exit=0'), 'bin/build_action_registry.php --check: current');
-ok(count(array_filter($reg['actions'], fn ($a) => $a['built'])) === 96 && count($reg['screens']) === 65 && count(array_filter($reg['screens'], fn ($s) => $s['built'])) === 65, '96 of 96 actions and 65 of 65 screens built');
+ok(count(array_filter($reg['actions'], fn ($a) => $a['built'])) === 105 && count($reg['screens']) === 71 && count(array_filter($reg['screens'], fn ($s) => $s['built'])) === 71, '105 of 105 actions and 71 of 71 screens built');
 $pausing = array_filter($reg['actions'], fn ($a) => $a['approval']);
-ok(count($pausing) === 40, '40 actions carry an approval category for an agent: ' . count($pausing));
+ok(count($pausing) === 43, '43 actions carry an approval category for an agent: ' . count($pausing));
 $kinds = array_count_values(array_column($pausing, 'approval'));
-ok(($kinds['external_send'] ?? 0) === 4 && ($kinds['deletion'] ?? 0) === 7 && $kinds['other'] === 29, 'four external_send (ticket_reply, canned_apply, article_send, survey_send), seven deletion, twenty-nine other: ' . json_encode($kinds));
+ok(($kinds['external_send'] ?? 0) === 4 && ($kinds['deletion'] ?? 0) === 7 && $kinds['other'] === 32, 'four external_send (ticket_reply, canned_apply, article_send, survey_send), seven deletion, thirty-two other: ' . json_encode($kinds));
 $cat = array_column($m['approvals'], 'category', 'action');
-ok(count($m['approvals']) === 40 && array_map(fn ($a) => $a['approval'], $pausing) == $cat, "maludb-os.json approvals[] (40 entries) equal the registry's categories, action for action");
+ok(count($m['approvals']) === 43 && array_map(fn ($a) => $a['approval'], $pausing) == $cat, "maludb-os.json approvals[] (43 entries) equal the registry's categories, action for action");
 foreach (['ticket_reply' => 'external_send', 'canned_apply' => 'external_send', 'article_send' => 'external_send', 'survey_send' => 'external_send', 'ticket_delete' => 'deletion', 'ticket_spam' => 'deletion', 'article_delete' => 'deletion', 'queue_create' => 'other', 'ticket_merge' => 'other', 'ticket_close' => 'other', 'settings_save' => 'other'] as $a => $k) {
     ok(($reg['actions'][$a]['approval'] ?? '') === $k, "$a pauses as $k");
 }

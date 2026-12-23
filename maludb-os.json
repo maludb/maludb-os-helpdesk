@@ -285,6 +285,14 @@
       "category": "other"
     },
     {
+      "action": "business_process_archive",
+      "category": "other"
+    },
+    {
+      "action": "business_process_save",
+      "category": "other"
+    },
+    {
       "action": "canned_apply",
       "category": "external_send"
     },
@@ -391,6 +399,10 @@
     {
       "action": "tag_delete",
       "category": "deletion"
+    },
+    {
+      "action": "test_case_retire",
+      "category": "other"
     },
     {
       "action": "ticket_close",

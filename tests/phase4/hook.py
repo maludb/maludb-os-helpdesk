@@ -1,7 +1,7 @@
 """Proof — the kernel's Actions MCP, with the KERNEL'S OWN application_actions.py (read from /var/www/mcp, never modified), fed Help Desk's registry exactly as the installer writes it
 (deploy/kernel-registry-helpdesk.json's `resolve` + mcp/action_registry.json) and a STUBBED approval hook and application. No live kernel, no live application: what is proved is the
 contract — the 96 actions become 96 tools; the 40 with an approval category ask the hook FIRST with their own log event and the handler URL, and never reach the handler when the hook
-pauses, refuses, or records; the other 56 never ask the hook; names become ids through OUR find_* tools. Run by tests/phase4/hook.php with the fixture ids in the environment."""
+pauses, refuses, or records; the other 62 never ask the hook; names become ids through OUR find_* tools. Run by tests/phase4/hook.php with the fixture ids in the environment."""
 import asyncio, json, os, pathlib, sys, tempfile
 
 sys.path.insert(0, "/var/www/mcp")
@@ -79,9 +79,9 @@ async def main():
     actions = reg["actions"]
     built = [a for a in actions.values() if a.get("built")]
     tools = {t.name for t in await mcp.list_tools()}
-    ok(len(actions) == 96 and len(built) == 96 and n == 96 and tools == set(actions), f"the kernel's register() turns the registry's {len(actions)} actions into {n} tools, every name the registry's")
+    ok(len(actions) == 105 and len(built) == 105 and n == 105 and tools == set(actions), f"the kernel's register() turns the registry's {len(actions)} actions into {n} tools, every name the registry's")
     pausing = {k: a for k, a in actions.items() if a.get("approval")}
-    ok(len(pausing) == 40, f"{len(pausing)} actions carry an approval category")
+    ok(len(pausing) == 43, f"{len(pausing)} actions carry an approval category")
     cats = {a["action"]: a["category"] for a in manifest["approvals"]}
     ok(set(cats) == set(pausing) and all(cats[k] == a["approval"] for k, a in pausing.items()), "each pausing action's category equals maludb-os.json approvals[]")
     ext = sorted(k for k, a in pausing.items() if a["approval"] == "external_send")
@@ -119,7 +119,7 @@ async def main():
             hooked.append(name)
         if paths != [a["endpoint"] if a["endpoint"].startswith("/") else "/" + a["endpoint"]]:
             unposted.append((name, paths))
-    ok(len(others) == 56 and hooked == [] and unposted == [], f"the other {len(others)} never ask the hook and post their handler straight away" + (f" — NOT: {hooked} {unposted[:3]}" if hooked or unposted else ""))
+    ok(len(others) == 62 and hooked == [] and unposted == [], f"the other {len(others)} never ask the hook and post their handler straight away" + (f" — NOT: {hooked} {unposted[:3]}" if hooked or unposted else ""))
     conf = [k for k, a in actions.items() if a.get("confirm")]
     r = await call(mcp, conf[0], {k: v for k, v in sample(actions[conf[0]]).items() if k != "confirmed"})
     ok(r.get("status") == "needs_confirmation", f"a destructive action ({conf[0]}) asks for confirmation before anything is posted ({len(conf)} of them do)")
