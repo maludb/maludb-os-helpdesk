@@ -196,7 +196,7 @@ Screens:
 | Screen id | URL | When the user wants… |
 | --- | --- | --- |
 | `inbox` | `/inbox` | the tickets of their queues as a list through a saved view or ad-hoc filters, with needs-reply and SLA (params: `view`, `q`, `status`, `queue`, `assignee`, `priority`, `sort`) |
-| `ticket-add` | `/tickets/new` | to file a ticket for themself, on behalf of someone, from an email, or about a screen of another application (params: `requester`, `queue`, `category`, `on_behalf_of`, `from_inbound`, `source_app`, `source_url`, `source_title`) |
+| `ticket-add` | `/tickets/new` | to file a ticket for themself, on behalf of someone, from an email, or about a screen of another application (params: `requester`, `queue`, `category`, `on_behalf_of`, `from_inbound`, `source_app`, `source_url`, `source_title`, `test_case`, `business_process`) |
 | `tickets-for-page` | `/tickets/page` | the tickets reported from one screen of another application, as its Helpdesk button asks (params: `source_app`, `source_url`, `source_title`) |
 | `ticket-view` | `/tickets/{id}` | one ticket: the conversation and composer, the fields, the requester card, followers, links, time, SLA, the timeline |
 | `ticket-edit` | `/tickets/{id}/edit` | to change a ticket's subject, requester, organization, type, category, custom fields or due date |
@@ -206,8 +206,8 @@ Actions (base `/tickets/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `ticket_create` | `save.php` | **subject**, **body** (the first message), requester (a requester or an email or empty for the caller), on_behalf_of (a member the ticket is for), queue (empty routes by category then the default), category, type, priority (low or normal or high or urgent), tags[], custom (field values as JSON), due_at, external_id (a monitoring system's own key), cc[] (addresses or requesters), as_note (yes files the body as an internal note), source_app (the catalog key of the application it was reported from), source_url (the address of that screen), source_title (that screen's title), test_case (the existing test case it is about, a number or a name), business_process (the business process it belongs to) | ticket_delete | | | `ticket.create` | member |
-| `ticket_update` | `save.php` | **ticket**, subject, requester, organization, type, category, due_at, custom (field values as JSON), external_id, test_case, business_process | restore prior | | | `ticket.update` | work |
+| `ticket_create` | `save.php` | **subject**, **body** (the first message), requester (a requester or an email or empty for the caller), on_behalf_of (a member the ticket is for), queue (empty routes by category then the default), category, type, priority (low or normal or high or urgent), tags[], custom (field values as JSON), due_at, external_id (a monitoring system's own key), cc[] (addresses or requesters), as_note (yes files the body as an internal note), source_app (the catalog key of the application it was reported from), source_url (the address of that screen), source_title (that screen's title), test_case (a ready test case it is about), business_process (from the list; empty takes the test case's) | ticket_delete | | | `ticket.create` | member |
+| `ticket_update` | `save.php` | **ticket**, subject, requester, organization, type, category, due_at, custom (field values as JSON), external_id, test_case (a ready test case), business_process (from the list) | restore prior | | | `ticket.update` | work |
 | `ticket_reply` | `reply.php` | **ticket**, **body**, attachments[] (attachment ids uploaded first), cc[] (add these to the ticket), then_status (pending or solved or open after sending), resolution_code (when then_status is solved) | — (a sent reply cannot be unsent) | | external_send | `ticket.reply` | work or own (the requester replies on their own) |
 | `ticket_note` | `note.php` | **ticket**, **body**, mentions[] (members named), attachments[] | — | | | `ticket.note` | note or work |
 | `ticket_transition` | `transition.php` | **ticket**, **status** (a status allowed from where it is), resolution_code (resolved or workaround or no_action or duplicate or spam or cannot_reproduce when moving to solved), hold_reason (awaiting_requester or awaiting_third_party or awaiting_internal or awaiting_problem when moving to on hold), pending_until (when snoozing), note | restore prior | | | `ticket.transition` | work |
@@ -233,6 +233,44 @@ Actions (base `/tickets/`):
 | `attachment_delete` | `attachments/delete.php` | **attachment** | — | ✔ | deletion | `ticket.attachment_delete` | manage |
 | `secure_link_rotate` | `secure-link.php` | **ticket** (a new link for the requester and the old one dead) | — | ✔ | | `ticket.secure_link_rotate` | work |
 | `ticket_dispatch` | `dispatch.php` | **ticket** (handed again to its agent assignee for one turn) | — | | | `ticket.dispatch` | work |
+
+## Test cases and business processes
+
+A test case says how to check one thing a business process must do (`docs/build-specs/test-cases.md`; db/019). Any member
+writes drafts (`tests.write`) and sees their own; a Lead (`tests.manage`) makes one ready, changes or retires any, and keeps
+the list of business processes. Only a ready test case can be chosen on a ticket.
+
+Screens:
+
+| Screen id | URL | When the user wants… |
+| --- | --- | --- |
+| `test-cases` | `/tests/` | the test cases they may see, or those of one screen of another application (params: `q`, `module`, `process`, `state`, `mine`, `source_app`, `source_url`, `source_title`) |
+| `test-case-view` | `/tests/{id}` | one test case: its module, screen, business process, steps and the tickets that point at it |
+| `test-case-add` | `/tests/new` | to write a test case, about a module or a screen of another application, or from a ticket (params: `module`, `source_app`, `source_url`, `source_title`, `from_ticket`) |
+| `test-case-edit` | `/tests/{id}/edit` | to change a test case's title, context, objective and what must be in place |
+| `business-processes` | `/settings/processes/` | the list of business processes that tickets and test cases choose from (params: `archived`) |
+
+Actions (base `/tests/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `test_case_create` | `save.php` | **title**, module (an application's key), source_app (with source_url: the screen it is about), source_url, source_title, business_process, objective, preconditions | test_case_retire | | | `test_case.create` | member |
+| `test_case_update` | `save.php` | **test_case**, title, module, source_app, source_url, source_title, business_process, objective, preconditions | restore prior | | | `test_case.update` | own |
+| `test_case_step_save` | `step.php` | **test_case**, step (to change an existing one; empty adds one at the end), **action** (what to do), expected (what should happen) | restore prior | | | `test_case.step_save` | own |
+| `test_case_step_remove` | `step-remove.php` | **test_case**, **step** | — | ✔ | | `test_case.step_remove` | own |
+| `test_case_step_move` | `step-move.php` | **test_case**, **step**, **direction** (up or down) | move it back | | | `test_case.step_move` | own |
+| `test_case_ready` | `ready.php` | **test_case** | — | | | `test_case.ready` | lead |
+| `test_case_retire` | `retire.php` | **test_case** | — | ✔ | other | `test_case.retire` | lead |
+
+`own` here = the owner of a draft, or `tests.manage`; a ready test case is changed by `tests.manage` alone and each change to its
+steps makes its next version; a retired one is changed by nobody. `test_case_ready` and `test_case_retire` are a person's.
+
+Actions (base `/settings/processes/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (a top-level process or empty) | restore prior | | other | `business_process.save` | lead |
+| `business_process_archive` | `archive.php` | **business_process**, restore (yes puts it back in the list) | restore | ✔ | other | `business_process.archive` | lead |
 
 ## Views and the board
 

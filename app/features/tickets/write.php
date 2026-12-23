@@ -38,8 +38,8 @@ function create_ticket(PDO $pdo, array $f, ?int $actorMemberId): array
     if (!empty($f['source'])) {
         set_ticket_source($pdo, $id, $f['source']);                                   // db/017
     }
-    if (($f['test_case'] ?? null) !== null || ($f['business_process'] ?? null) !== null) {          // db/018
-        $pdo->prepare('UPDATE tickets SET test_case = :t, business_process = :b WHERE id = :id')->execute(['t' => $f['test_case'] ?? null, 'b' => $f['business_process'] ?? null, 'id' => $id]);
+    if (($f['test_case_id'] ?? null) !== null || ($f['business_process_id'] ?? null) !== null) {    // db/019
+        $pdo->prepare('UPDATE tickets SET test_case_id = :t, business_process_id = :b WHERE id = :id')->execute(['t' => $f['test_case_id'] ?? null, 'b' => $f['business_process_id'] ?? null, 'id' => $id]);
     }
     foreach ($f['cc_requester_ids'] ?? [] as $rid) {
         add_follower($pdo, $id, 'cc', null, (int) $rid, $actorMemberId);
@@ -130,14 +130,14 @@ function assign_ticket(PDO $pdo, int $ticketId, ?int $assigneeMemberId, ?int $qu
     return ['before' => $before, 'after' => $after, 'changed' => $before['assignee_member_id'] !== $after['assignee_member_id'] || $before['queue_id'] !== $after['queue_id']];
 }
 
-/** Change fields: priority, type_id, category_id, due_at, subject, requester_id, organization_id, external_id, custom (merged by key). Answers the changed before/after. */
+/** Change fields: priority, type_id, category_id, due_at, subject, requester_id, organization_id, external_id, test_case_id, business_process_id, custom (merged by key). Answers the changed before/after. */
 function set_ticket_fields(PDO $pdo, int $ticketId, array $fields, int $by): array
 {
     $t = ticket_facts($pdo, $ticketId) ?? throw new DomainException('Not found.');
     $before = [];
     $after = [];
     $set = [];
-    foreach (['priority', 'type_id', 'category_id', 'due_at', 'subject', 'requester_id', 'organization_id', 'external_id', 'test_case', 'business_process'] as $k) {
+    foreach (['priority', 'type_id', 'category_id', 'due_at', 'subject', 'requester_id', 'organization_id', 'external_id', 'test_case_id', 'business_process_id'] as $k) {
         if (!array_key_exists($k, $fields)) {
             continue;
         }

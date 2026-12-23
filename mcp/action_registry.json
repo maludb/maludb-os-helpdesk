@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-23T22:51:33+00:00",
+    "generated_at": "2026-12-23T23:07:18+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -362,7 +362,9 @@
                 "from_inbound",
                 "source_app",
                 "source_url",
-                "source_title"
+                "source_title",
+                "test_case",
+                "business_process"
             ],
             "built": true,
             "stub": false
@@ -405,6 +407,68 @@
             "when": "to merge this ticket into another",
             "params": [
                 "into"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "test-cases": {
+            "screen": "test-cases",
+            "url": "/tests/",
+            "section": "Test cases and business processes",
+            "when": "the test cases they may see, or those of one screen of another application",
+            "params": [
+                "q",
+                "module",
+                "process",
+                "state",
+                "mine",
+                "source_app",
+                "source_url",
+                "source_title"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "test-case-view": {
+            "screen": "test-case-view",
+            "url": "/tests/{id}",
+            "section": "Test cases and business processes",
+            "when": "one test case: its module, screen, business process, steps and the tickets that point at it",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
+        "test-case-add": {
+            "screen": "test-case-add",
+            "url": "/tests/new",
+            "section": "Test cases and business processes",
+            "when": "to write a test case, about a module or a screen of another application, or from a ticket",
+            "params": [
+                "module",
+                "source_app",
+                "source_url",
+                "source_title",
+                "from_ticket"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "test-case-edit": {
+            "screen": "test-case-edit",
+            "url": "/tests/{id}/edit",
+            "section": "Test cases and business processes",
+            "when": "to change a test case's title, context, objective and what must be in place",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
+        "business-processes": {
+            "screen": "business-processes",
+            "url": "/settings/processes/",
+            "section": "Test cases and business processes",
+            "when": "the list of business processes that tickets and test cases choose from",
+            "params": [
+                "archived"
             ],
             "built": true,
             "stub": false
@@ -2254,14 +2318,16 @@
                     "hint": "that screen's title"
                 },
                 {
-                    "name": null,
-                    "note": "test_case (the existing test case it is about"
+                    "name": "test_case",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "a ready test case it is about"
                 },
                 {
                     "name": "business_process",
                     "required": false,
                     "repeated": false,
-                    "hint": "the business process it belongs to"
+                    "hint": "from the list; empty takes the test case's"
                 }
             ],
             "undo": "ticket_delete",
@@ -2334,13 +2400,13 @@
                     "name": "test_case",
                     "required": false,
                     "repeated": false,
-                    "hint": ""
+                    "hint": "a ready test case"
                 },
                 {
                     "name": "business_process",
                     "required": false,
                     "repeated": false,
-                    "hint": ""
+                    "hint": "from the list"
                 }
             ],
             "undo": "restore prior",
@@ -3075,6 +3141,321 @@
             "approval": null,
             "log_event": "ticket.dispatch",
             "who": "work",
+            "built": true
+        },
+        "test_case_create": {
+            "action": "test_case_create",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/save.php",
+            "params": [
+                {
+                    "name": "title",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "module",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "an application's key"
+                },
+                {
+                    "name": "source_app",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "with source_url: the screen it is about"
+                },
+                {
+                    "name": "source_url",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "source_title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "objective",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "preconditions",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": "test_case_retire",
+            "confirm": false,
+            "approval": null,
+            "log_event": "test_case.create",
+            "who": "member",
+            "built": true
+        },
+        "test_case_update": {
+            "action": "test_case_update",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/save.php",
+            "params": [
+                {
+                    "name": "test_case",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "module",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "source_app",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "source_url",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "source_title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "objective",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "preconditions",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "test_case.update",
+            "who": "own",
+            "built": true
+        },
+        "test_case_step_save": {
+            "action": "test_case_step_save",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/step.php",
+            "params": [
+                {
+                    "name": "test_case",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "step",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "to change an existing one; empty adds one at the end"
+                },
+                {
+                    "name": "action",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "what to do"
+                },
+                {
+                    "name": "expected",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "what should happen"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "test_case.step_save",
+            "who": "own",
+            "built": true
+        },
+        "test_case_step_remove": {
+            "action": "test_case_step_remove",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/step-remove.php",
+            "params": [
+                {
+                    "name": "test_case",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "step",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": null,
+            "confirm": true,
+            "approval": null,
+            "log_event": "test_case.step_remove",
+            "who": "own",
+            "built": true
+        },
+        "test_case_step_move": {
+            "action": "test_case_step_move",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/step-move.php",
+            "params": [
+                {
+                    "name": "test_case",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "step",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "direction",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "up or down"
+                }
+            ],
+            "undo": "move it back",
+            "confirm": false,
+            "approval": null,
+            "log_event": "test_case.step_move",
+            "who": "own",
+            "built": true
+        },
+        "test_case_ready": {
+            "action": "test_case_ready",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/ready.php",
+            "params": [
+                {
+                    "name": "test_case",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": null,
+            "confirm": false,
+            "approval": null,
+            "log_event": "test_case.ready",
+            "who": "lead",
+            "built": true
+        },
+        "test_case_retire": {
+            "action": "test_case_retire",
+            "section": "Test cases and business processes",
+            "endpoint": "/tests/retire.php",
+            "params": [
+                {
+                    "name": "test_case",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": null,
+            "confirm": true,
+            "approval": "other",
+            "log_event": "test_case.retire",
+            "who": "lead",
+            "built": true
+        },
+        "business_process_save": {
+            "action": "business_process_save",
+            "section": "Test cases and business processes",
+            "endpoint": "/settings/processes/save.php",
+            "params": [
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "to change an existing one"
+                },
+                {
+                    "name": "name",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "parent",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "a top-level process or empty"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": "other",
+            "log_event": "business_process.save",
+            "who": "lead",
+            "built": true
+        },
+        "business_process_archive": {
+            "action": "business_process_archive",
+            "section": "Test cases and business processes",
+            "endpoint": "/settings/processes/archive.php",
+            "params": [
+                {
+                    "name": "business_process",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "restore",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "yes puts it back in the list"
+                }
+            ],
+            "undo": "restore",
+            "confirm": true,
+            "approval": "other",
+            "log_event": "business_process.archive",
+            "who": "lead",
             "built": true
         },
         "view_create": {

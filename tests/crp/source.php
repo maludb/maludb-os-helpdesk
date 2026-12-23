@@ -16,7 +16,7 @@ ok(str_contains($r['body'], 'id="ticket-form-source-back"') && str_contains($r['
 [$c, $b] = screen($priya, '/tickets/new?' . $qs);
 ok($c === 200 && ($b['source']['application'] ?? '') === 'cidery' && ($b['source']['path'] ?? '') === '/batches/view.php?id=14' && ($b['source']['title'] ?? '') === 'Batch 2026-014', 'the same in JSON: application, path, title');
 $r = page($priya, '/tickets/new');
-ok($r['code'] === 200 && !str_contains($r['body'], 'ticket-form-source') && str_contains($r['body'], 'id="ticket-form-context-none"') && str_contains($r['body'], 'name="test_case"') && str_contains($r['body'], 'name="business_process"'), 'the plain New request: Context with no module or screen, and the test case and business process to fill in');
+ok($r['code'] === 200 && !str_contains($r['body'], 'ticket-form-source') && str_contains($r['body'], 'id="ticket-form-context-none"') && str_contains($r['body'], 'id="ticket-form-field-test-case"') && str_contains($r['body'], 'id="ticket-form-field-business-process"'), 'the plain New request: Context with no module or screen, and the test case and business process to choose');
 
 echo "2. the ticket keeps the page\n";
 $since = last_activity_id();
@@ -112,30 +112,6 @@ req('GET', '/?' . http_build_query(['source_app' => 'cidery', 'source_url' => $u
 $r = req('GET', handoff(26), ['jar' => $jn]);
 $r = req('GET', $r['location'] ?: '/', ['jar' => $jn]);
 ok($r['code'] === 200 && str_contains($r['body'], 'id="header-return-btn"') && str_contains($r['body'], 'href="' . htmlspecialchars($url2) . '" class="nxl-head-link'), 'not signed in, the Dashboard from a page: after the kernel signs them in, the way back is there');
-
-echo "8. the test case and the business process\n";
-$since = last_activity_id();
-[$c, $b] = act($priya, '/tickets/save.php', ['subject' => 'SMOKE receiving fails the test', 'body' => 'Step 4 does not post.', 'test_case' => '  TC-014   receive a PO ', 'business_process' => 'Purchase to pay'] + $src);
-$t8 = (int) ($b['record_id'] ?? 0);
-$row = $t8 > 0 ? ticket_row($t8) : [];
-ok($c === 200 && ($row['test_case'] ?? '') === 'TC-014 receive a PO' && ($row['business_process'] ?? '') === 'Purchase to pay', 'filed with a test case and a business process: both kept, the spaces tidied');
-$after = json_decode((string) (activity('ticket.create', $since)[0]['after'] ?? '{}'), true);
-ok(($after['test_case'] ?? '') === 'TC-014 receive a PO' && ($after['business_process'] ?? '') === 'Purchase to pay', 'ticket.create logs them');
-$r = page($priya, '/tickets/' . $t8);
-ok(str_contains($r['body'], 'id="ticket-context-test-case">TC-014 receive a PO<') && str_contains($r['body'], 'id="ticket-context-business-process">Purchase to pay<'), 'the ticket shows them');
-[$c, $b] = screen($priya, '/tickets/' . $t8);
-ok(($b['ticket']['test_case'] ?? '') === 'TC-014 receive a PO' && ($b['ticket']['business_process'] ?? '') === 'Purchase to pay', 'and in JSON');
-ok(ticket_row($t3)['test_case'] === null && !str_contains(page($priya, '/tickets/' . $t3)['body'], 'id="ticket-context"'), 'a ticket filed without them has none and shows none');
-[$c, $b] = act($priya, '/tickets/save.php', ['subject' => 'SMOKE too long', 'body' => 'x', 'test_case' => str_repeat('x', 201)]);
-ok($c === 422 && isset(fields($b)['test_case']), 'a test case over 200 characters: 422');
-$r = page($marco, '/tickets/' . $t8 . '/edit');
-ok($r['code'] === 200 && str_contains($r['body'], 'id="ticket-form-context-module">Cidery<') && str_contains($r['body'], 'value="TC-014 receive a PO"') && !str_contains($r['body'], 'id="ticket-form-who"'), 'Change: the Context card with the ticket\'s module, screen and values, and no Who is it for');
-$since = last_activity_id();
-[$c, $b] = act($marco, '/tickets/save.php', ['ticket' => $t8, 'test_case' => 'TC-015', 'business_process' => '']);
-$row = ticket_row($t8);
-$log = activity('ticket.update', $since);
-ok($c === 200 && $row['test_case'] === 'TC-015' && $row['business_process'] === null && $row['source_app'] === 'cidery', 'ticket_update changes the test case and clears the business process; the source stays');
-ok(count($log) === 1 && json_decode((string) $log[0]['after'], true) === ['test_case' => 'TC-015', 'business_process' => null], 'ticket.update logs the two changes');
 
 echo "7. the rule for the installation's domain\n";
 $check = static function (string $appUrl, string $src): string {

@@ -43,13 +43,8 @@ if ($id !== null) {
     if (req_has('due_at')) {
         $fields['due_at'] = request_when('due_at', $errors, 'The due date');
     }
-    foreach (['test_case' => 'The test case', 'business_process' => 'The business process'] as $k => $label) {            // db/018
-        if (req_has($k)) {
-            $fields[$k] = context_words($k);
-            if ($fields[$k] === false) {
-                $errors[$k] = $label . ' is one line, up to 200 characters.';
-            }
-        }
+    if (req_has('test_case') || req_has('business_process')) {                                                         // db/019
+        $fields += ticket_context_from_request($pdo, [$t['test_case_id'], $t['business_process_id']], $errors);
     }
     if (req_has('external_id')) {
         $fields['external_id'] = (string) req_val('external_id') === '' ? null : mb_substr((string) req_val('external_id'), 0, 200);
@@ -176,11 +171,10 @@ $source = ticket_source_from_request();                                         
 if ($source === false) {
     $errors['source_url'] = 'That page is not one of your applications, so a ticket cannot be filed from it.';
 }
-$context = ['test_case' => context_words('test_case'), 'business_process' => context_words('business_process')];        // db/018
-foreach (['test_case' => 'The test case', 'business_process' => 'The business process'] as $k => $label) {
-    if ($context[$k] === false) {
-        $errors[$k] = $label . ' is one line, up to 200 characters.';
-    }
+$context = ticket_context_from_request($pdo, [null, null], $errors);                                                  // db/019: the test case it is about, the business process
+if ($context['test_case_id'] !== null && $context['business_process_id'] === null && !isset($errors['business_process'])) {     // left empty: the test case's
+    $context['business_process_id'] = one_value($pdo, 'SELECT business_process_id FROM test_cases WHERE id = :id', ['id' => $context['test_case_id']]);
+    $context['business_process_id'] = $context['business_process_id'] === null ? null : (int) $context['business_process_id'];
 }
 $custom = request_custom();
 $cv = [];
@@ -202,7 +196,7 @@ $r = hd_guard($pdo, static function () use ($pdo, $me, $f, $onBehalfOf, $submitt
     $r = create_ticket($pdo, $f, $me);
     $t = ticket_facts($pdo, $r['id']);
     ticket_log($pdo, $t, 'ticket.create', ['after' => ['number' => $r['number'], 'requester_id' => $f['requester_id'], 'queue_id' => $f['queue_id'], 'priority' => $f['priority'], 'channel' => $f['channel'],
-        'on_behalf_of' => $onBehalfOf ?? ($submitter !== null ? $f['requester_id'] : null), 'category_id' => $f['category_id'], 'external_id' => $f['external_id']] + ($f['source'] === null ? [] : ['source_app' => $f['source']['app'], 'source_path' => $f['source']['path'], 'source_title' => $f['source']['title']]) + array_filter(['test_case' => $f['test_case'], 'business_process' => $f['business_process']])]);
+        'on_behalf_of' => $onBehalfOf ?? ($submitter !== null ? $f['requester_id'] : null), 'category_id' => $f['category_id'], 'external_id' => $f['external_id']] + ($f['source'] === null ? [] : ['source_app' => $f['source']['app'], 'source_path' => $f['source']['path'], 'source_title' => $f['source']['title']]) + array_filter(['test_case_id' => $f['test_case_id'], 'business_process_id' => $f['business_process_id']])]);
     notify($pdo, ['requester_id' => $f['requester_id']], 'created', $r['id'], $r['number'] . ': ' . $f['subject'], 'Your request ' . $r['number'] . ' "' . $f['subject'] . '" was opened. ' . requester_link_words($t, $r['raw_link']), null, 'created:' . $r['id']);
     if ($r['assignee_member_id'] !== null && $r['assignee_kind'] !== 'agent') {
         notify($pdo, ['member_id' => $r['assignee_member_id']], 'assigned', $r['id'], $r['number'] . ' is yours: ' . $f['subject'], $r['number'] . ' "' . $f['subject'] . '" was assigned to you. See it here: ' . app_url('/tickets/' . $r['id']), null, 'assigned:' . $r['id'] . ':' . $r['assignee_member_id']);

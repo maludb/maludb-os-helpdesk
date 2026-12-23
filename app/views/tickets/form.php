@@ -1,4 +1,4 @@
-<?php /** File or change a ticket (screens `ticket-add`, `ticket-edit`). Data: cur (facts or null), queues, categories, types, fieldDefs, onBehalfOf, forCustomer, canOnBehalf, here, prefill */
+<?php /** File or change a ticket (screens `ticket-add`, `ticket-edit`). Data: cur (facts or null), source, context (test_case_id, business_process_id), queues, categories, types, fieldDefs, onBehalfOf, forCustomer, canOnBehalf, here, prefill */
 $id = $cur['ticket_id'] ?? null; $screen = $cur === null ? 'ticket-add' : 'ticket-edit'; $cv = $cur['custom_values'] ?? []; ?>
 <?= view('shared/header.php', ['id' => $screen, 'title' => $cur === null ? 'New request' : 'Change ' . $cur['number'], 'crumbs' => [['Home', '/'], $cur === null ? ['New request', null] : [$cur['number'], '/tickets/' . (int) $id]], 'back' => back_link() ?? ($cur === null ? ['/', 'Home'] : ['/tickets/' . (int) $id, 'the ticket'])]) ?>
 <div class="main-content" id="<?= e($screen) ?>-content">
@@ -40,7 +40,7 @@ $id = $cur['ticket_id'] ?? null; $screen = $cur === null ? 'ticket-add' : 'ticke
         <?php endif; ?>
         <div class="<?= $cur === null ? 'col-lg-6' : 'col-12' ?>"><div class="card h-100 mb-0" id="ticket-form-context"><div class="card-header"><h5 class="card-title mb-0">Context</h5></div><div class="card-body">
             <div class="row g-2 mb-3">
-                <div class="col-sm-5"><div class="fs-12 text-muted">Module</div><div class="fw-semibold" id="ticket-form-context-module"><?= !empty($source) ? e($source['app_name']) : '<span class="text-muted fw-normal">—</span>' ?></div></div>
+                <div class="col-sm-5"><div class="fs-12 text-muted">Module</div><div class="fw-semibold" id="ticket-form-context-module"><?= ($moduleName ?? null) !== null ? e($moduleName) : '<span class="text-muted fw-normal">—</span>' ?></div></div>
                 <div class="col-sm-7"><div class="fs-12 text-muted">Screen</div><div class="fw-semibold text-break" id="ticket-form-context-screen"><?= !empty($source) ? e($source['title'] ?? $source['path']) : '<span class="text-muted fw-normal">—</span>' ?></div></div>
             </div>
             <?php if (!empty($source)): ?>
@@ -51,10 +51,10 @@ $id = $cur['ticket_id'] ?? null; $screen = $cur === null ? 'ticket-add' : 'ticke
             <?php else: ?>
             <div class="fs-12 text-muted mb-3" id="ticket-form-context-none">The module and the screen are filled in when the ticket is opened from the Helpdesk menu of an application's screen.</div>
             <?php endif; ?>
-            <label class="form-label fs-12 text-muted" for="ticket-form-field-test-case">Test case (only if this is about an existing test case)</label>
-            <input type="text" name="test_case" id="ticket-form-field-test-case" class="form-control btn-touch mb-3" maxlength="200" placeholder="Its number or name" value="<?= e($cur['test_case'] ?? '') ?>">
-            <label class="form-label fs-12 text-muted" for="ticket-form-field-business-process">Business process</label>
-            <input type="text" name="business_process" id="ticket-form-field-business-process" class="form-control btn-touch" maxlength="200" placeholder="For example: Purchase to pay" value="<?= e($cur['business_process'] ?? '') ?>">
+            <label class="form-label fs-12 text-muted" id="ticket-form-test-case-label">Test case (only if this is about an existing test case)</label>
+            <div class="mb-3"><?= picker_field(['id' => 'ticket-form-field-test-case', 'name' => 'test_case', 'source' => 'test_case', 'value' => $context['test_case_id'], 'placeholder' => 'Choose a test case…', 'search' => 'Number or title…', 'labelledby' => 'ticket-form-test-case-label']) ?></div>
+            <label class="form-label fs-12 text-muted" id="ticket-form-process-label">Business process</label>
+            <?= picker_field(['id' => 'ticket-form-field-business-process', 'name' => 'business_process', 'source' => 'business_process', 'value' => $context['business_process_id'], 'placeholder' => 'Choose a business process…', 'search' => 'Search business processes…', 'labelledby' => 'ticket-form-process-label']) ?>
         </div></div></div>
         </div>
         <div class="card mb-3"><div class="card-header"><h5 class="card-title mb-0">The request</h5></div><div class="card-body">

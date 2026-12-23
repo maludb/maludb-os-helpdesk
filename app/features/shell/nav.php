@@ -16,6 +16,7 @@ function nav_groups(): array
             ['my-tickets',    '/my-tickets',    'feather-inbox',       'My tickets',       'tickets.view_own'],
             ['new-ticket',    '/tickets/new',   'feather-plus-circle', 'New request',      'tickets.create'],
             ['kb',            '/kb/',           'feather-book-open',   'Knowledge base',   'kb.read'],
+            ['tests',         '/tests/',        'feather-check-square', 'Test cases',      'tests.read'],
         ],
         'Work' => [
             ['inbox',         '/inbox',         'feather-layers',      'Inbox',            'tickets.view_queue'],
@@ -31,6 +32,7 @@ function nav_groups(): array
             ['statuses',      '/settings/statuses/',   'feather-flag',        'Statuses',        'settings.manage'],
             ['vocabulary',    '/settings/vocabulary/', 'feather-tag',         'Types, categories, tags', 'settings.manage'],
             ['fields',        '/settings/fields/',     'feather-list',        'Custom fields',   'settings.manage'],
+            ['processes',     '/settings/processes/',  'feather-git-merge',   'Business processes', 'tests.manage'],
             ['sla',           '/settings/sla/',        'feather-clock',       'SLA and hours',   'settings.manage'],
             ['automation',    '/settings/automation/', 'feather-zap',         'Automation',      'settings.manage'],
             ['mailboxes',     '/settings/mailboxes/',  'feather-mail',        'Mailboxes',       'settings.manage'],

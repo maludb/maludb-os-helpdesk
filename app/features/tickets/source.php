@@ -145,11 +145,25 @@ function return_to(): ?array
     return $r;
 }
 
-// ---- the context a person types (db/018) ------------------------------------------------------------------------------
-/** One line of words from the request (`test_case`, `business_process`): null when empty, false when over 200 characters. */
-function context_words(string $name): string|false|null
+// ---- the context a person chooses (db/019) -----------------------------------------------------------------------------
+/**
+ * The ticket's test case and business process from the request (`test_case`, `business_process`: ids). A test case must be
+ * ready (or the one the ticket already has); a process in the list (or the one it already has). $keep: [test_case_id,
+ * business_process_id] of the ticket being changed. A field left out stays. Errors go to $errors.
+ */
+function ticket_context_from_request(PDO $pdo, array $keep, array &$errors): array
 {
-    $v = $_POST[$name] ?? '';
-    $v = is_scalar($v) ? trim((string) preg_replace('/\s+/u', ' ', (string) $v)) : '';
-    return $v === '' ? null : (mb_strlen($v) > 200 ? false : $v);
+    $out = ['test_case_id' => $keep[0], 'business_process_id' => $keep[1]];
+    foreach ([['test_case', 'test_case_id', "SELECT 1 FROM test_cases WHERE id = :id AND state = 'ready'", 'test case'],
+              ['business_process', 'business_process_id', 'SELECT 1 FROM business_processes WHERE id = :id AND archived_at IS NULL', 'business process']] as [$name, $key, $sql, $label]) {
+        if (!array_key_exists($name, $_POST)) {
+            continue;
+        }
+        $v = is_scalar($_POST[$name]) ? trim((string) $_POST[$name]) : '';
+        if ($v !== '' && ctype_digit($v) && (int) $v === $out[$key]) {
+            continue;                                       // unchanged: a retired test case or an archived process stays on the ticket that has it
+        }
+        $out[$key] = hd_ref($pdo, $name, $out[$key], $sql, $label, $errors);
+    }
+    return $out;
 }

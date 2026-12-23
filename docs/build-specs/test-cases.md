@@ -187,3 +187,38 @@ Slices 1 and 2 are enough to log a failed test as a ticket that knows its test c
    step's screen is words only in version 1); or steps carry real screen links.
 8. **The Helpdesk menu.** Add New Test Case and Test Cases to it (recommended), or keep the menu to tickets and reach
    test cases from Help Desk only.
+
+## 11. The owner's answers (2026-12-23 — rules, not questions)
+
+1. **Who writes test cases** (decision 2): every member writes drafts; a Lead makes them Ready.
+2. **Business process as a list** (decision 4): yes, and **Leads create and maintain it**.
+3. **The two typed fields of db/018** are replaced by the choosers.
+4. **Share** (decision 3): test sets with assigned people, links, print and CSV first; export and import between
+   installations last.
+
+Decisions 1 and 5 to 8 are not answered; slice 1 was built on their recommendations where it touches them.
+
+## 12. As built — slice 1 (2026-12-23)
+
+- **Schema:** db/019 (`business_processes`, `test_cases` with the `TC-` number, `test_case_steps`, `tickets.test_case_id`,
+  `tickets.business_process_id`, the rights `tests.read`, `tests.write`, `tests.manage`) and db/020 (the typed columns of
+  db/018 go; any words would have been kept in the ticket's custom values). Both are applied to the installed database.
+- **Rights:** `tests.read` and `tests.write` for every role; `tests.manage` for Lead and admin. A draft is seen and changed
+  by its owner and by `tests.manage`; a Ready one is changed by `tests.manage` alone; a Retired one by nobody. Making Ready
+  and retiring are a person's, and a Lead's.
+- **Versions, simpler than section 2 says:** the steps are one set; `version` goes up by one at each change to the steps
+  of a Ready test case. Old steps are not kept. A run (slice 2) will copy the words of the steps it ran, which is what
+  keeps an old result readable.
+- **Files:** `app/features/tests/{handler,queries,write,present}.php`; `html/tests/{index,view,form,save,step,step-remove,
+  step-move,ready,retire}.php`; `html/settings/processes/{index,save,archive}.php`; `app/views/tests/`, `app/views/processes/`;
+  the picker sources `test_case` and `business_process` (`app/pickers.php`); `ticket_context_from_request()` in
+  `app/features/tickets/source.php`.
+- **Tickets:** the Context card chooses a Ready test case and a business process; a ticket filed with a test case and no
+  process takes the test case's; "File a ticket about it" on a Ready test case opens the form with it; the ticket links to
+  the test case and the test case lists the tickets the caller may see.
+- **Also there, ahead of slice 4:** `/tests/?source_app=…&source_url=…` lists a screen's test cases, `/tests/new` takes the
+  same parameters, and `/tests/new?from_ticket=` starts from a ticket. No application's menu sends them yet.
+- **Proof:** `tests/tests/run.sh` — 81 checks and 16 in a browser at 1280 and 375 px.
+- **Not built or not proven:** runs, sets, sharing, the MCP views and tools (slices 2 to 6); an agent drafting a test case
+  through the Actions MCP (the handlers accept a run token, no proof); the chooser does not put the ticket's module first;
+  db/020's move of typed words (no row held any); two people changing the same steps at once.

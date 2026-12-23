@@ -241,7 +241,8 @@ const RIGHT_WORDS = [
     'tickets.view_queue' => 'see this queue\'s tickets', 'tickets.note' => 'add notes', 'tickets.work' => 'work tickets here',
     'views.personal' => 'save views', 'tickets.view_all' => 'see every ticket', 'tickets.manage' => 'merge, close early or bulk-update tickets',
     'views.shared' => 'change shared views', 'kb.edit' => 'write articles', 'reports.view' => 'see reports', 'queues.members' => 'change who is in a queue',
-    'settings.manage' => 'change Help Desk\'s settings',
+    'settings.manage' => 'change Help Desk\'s settings', 'tests.read' => 'see test cases', 'tests.write' => 'write test cases',
+    'tests.manage' => 'make test cases ready, retire them or keep the business processes',
 ];
 
 /** A right, with the sentence a person reads when they lack it. */

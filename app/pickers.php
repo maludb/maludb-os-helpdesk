@@ -68,4 +68,37 @@ return [
             return find_organization_name($pdo, $id);
         },
     ],
+    // A ready test case a ticket is about (db/019). Everyone who files a ticket holds tests.read.
+    'test_case' => [
+        'title' => 'Test cases', 'noun' => 'test case', 'right' => 'tests.read', 'params' => [],
+        'search' => static function (PDO $pdo, string $q, array $params, int $page): array {
+            require_once __DIR__ . '/features/tests/queries.php';
+            $r = find_test_cases_page($pdo, $q, $page);
+            $r['rows'] = array_map(static fn (array $t): array => ['id' => $t['test_case_id'], 'label' => $t['number'] . ' ' . $t['title'],
+                'detail' => implode(' · ', array_filter([$t['app_name'], $t['source_title'], $t['business_process']]))], $r['rows']);
+            return $r;
+        },
+        'label' => static function (PDO $pdo, int $id): ?string {
+            $st = $pdo->prepare("SELECT number || ' ' || title FROM test_cases WHERE id = :id AND state <> 'draft'");
+            $st->execute(['id' => $id]);
+            $v = $st->fetchColumn();
+            return $v === false ? null : (string) $v;
+        },
+    ],
+    // A business process from the list Leads keep (db/019).
+    'business_process' => [
+        'title' => 'Business processes', 'noun' => 'business process', 'right' => 'tests.read', 'params' => [],
+        'search' => static function (PDO $pdo, string $q, array $params, int $page): array {
+            require_once __DIR__ . '/features/tests/queries.php';
+            $r = find_business_processes_page($pdo, $q, $page);
+            $r['rows'] = array_map(static fn (array $p): array => ['id' => $p['process_id'], 'label' => $p['label'], 'detail' => ''], $r['rows']);
+            return $r;
+        },
+        'label' => static function (PDO $pdo, int $id): ?string {
+            $st = $pdo->prepare("SELECT CASE WHEN pp.id IS NULL THEN bp.name ELSE pp.name || ' › ' || bp.name END FROM business_processes bp LEFT JOIN business_processes pp ON pp.id = bp.parent_id WHERE bp.id = :id");
+            $st->execute(['id' => $id]);
+            $v = $st->fetchColumn();
+            return $v === false ? null : (string) $v;
+        },
+    ],
 ];
