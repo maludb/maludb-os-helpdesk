@@ -1,0 +1,72 @@
+# Projects — the backlog, sprints and approvals
+
+The owner's words (2026-12-24): the menu sections are HELP, WORK, SETTINGS, ME; add PROJECTS under Work. "This is the
+Agile like functionality where we can manage all of the elements of the project with the most important being the approval
+process for tickets created by users. We want the user to enter the ticket, then create the backlog item, then add the rest
+of the artifacts including approving the prompt to be run by the agent to build the code from the ticket."
+
+This follows `docs/crp-proposal.md` (issues found in a conference room pilot get logged, approved, coded and retested) and
+replaces its "approval record" and "repair brief" with first-class records.
+
+## 1. The path
+
+1. **A user enters a ticket.** From an application's Helpdesk menu, with its module and screen. "Who is it for → Backlog"
+   (db/021) marks it as work for the project team.
+2. **The team creates the backlog item** from the ticket (`BL-1001`): a title, a description, a kind (story, defect, task),
+   a priority, the sprint it is planned into. A ticket may have several items; an item may stand without a ticket.
+3. **The team adds the artifacts**: the user story, the acceptance criteria, a design note, a test plan, anything else —
+   and the **build prompt**: the instruction an agent will run to build the code. One build prompt an item.
+4. **Submit for approval.** From here the item's artifacts, title and description are locked.
+5. **A lead approves the build prompt, or sends it back** with the reason. Approval is a person's act; an agent is refused.
+   An approved prompt cannot be changed; a lead sends the item back to change it, and the approval no longer stands.
+6. **The agent builds from the approved prompt**, then the fix is retested. *Not built yet — slice 2 and 3.*
+
+States of an item: Draft → Awaiting approval → Approved → In build → Done; Dropped.
+
+## 2. What is kept
+
+`backlog_decisions` holds every submission, approval, return and drop: who, when, the note, and **the build prompt as it
+stood**, with its SHA-256. The application's database role can add lines and read them; it cannot change or remove one.
+The activity log carries the same events with the prompt's fingerprint, never its words.
+
+## 3. Rights (db/022)
+
+| Right | What | Roles |
+| --- | --- | --- |
+| `projects.read` | See the backlog, the sprints, the approvals | collaborator, support, lead, admin |
+| `projects.write` | Create items, write artifacts, submit, plan into a sprint | support, lead, admin |
+| `projects.approve` | Approve or send back a build prompt, keep the sprints, drop items | lead, admin |
+
+A requester has no Projects section. The ticket an item came from is named only to those who may see that ticket.
+
+## 4. As built — slice 1, the structure (2026-12-24)
+
+- Menu section **Projects** (after Work): Backlog `/projects/backlog/`, Sprints `/projects/sprints/`, Approvals
+  `/projects/approvals`.
+- Backlog: counters by state, "Tickets waiting for a backlog item" (tickets entered for the backlog with none yet), filters.
+- The item `/projects/backlog/{id}`: a strip of the five steps, the facts, the build prompt first among the artifacts, Send
+  for approval, the Approval card, What was decided.
+- A ticket's screen names its backlog items and has **Create backlog item**; an item made from a ticket puts that ticket on
+  the backlog.
+- Sprints: a lead adds and changes them; one is active at a time; nothing new goes into a closed one.
+- Code: `app/features/projects/` (prelude `handler.php`), `html/projects/`, `app/views/projects/`. `backlog_may()` is the one
+  place that says what the caller may do to an item; every state change locks the item's row first.
+- Proof: `tests/projects/run.sh` (89 checks, 21 in a browser at 1280 and 375 px).
+
+## 5. Next slices (each stops for the owner)
+
+2. **Run the approved prompt.** "Build it" on an approved item hires the coding agent with exactly the approved words;
+   the item goes In build; the run, its branch or change, and its result come back onto the item.
+3. **Retest and close.** The item links test cases (db/019); the person who entered the ticket retests; Passed closes the
+   item and the ticket, Failed reopens it.
+4. **Agents draft.** An agent proposes the story, the criteria and the build prompt from the ticket and its screen.
+5. **The board and the sprint view**; ordering the backlog by hand; a Backlog filter in the ticket lists.
+6. **Records MCP views and tools** for the backlog, so agents read it.
+
+## 6. For the owner to decide
+
+1. May the person who submitted an item also approve it? *As built: yes, if they hold `projects.approve`.*
+2. Who else should see Projects — requesters, so the person who entered a ticket can follow its item? *As built: no.*
+3. Should every backlog item need an approved prompt, or only those an agent builds? *As built: only submit needs one.*
+4. Which agent builds, and where does its work land (a branch of the application's repository, a pull request)?
+5. Is one approval enough, or two (the business process owner for the "what", a technical lead for the prompt)?

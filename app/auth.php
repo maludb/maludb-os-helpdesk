@@ -243,6 +243,7 @@ const RIGHT_WORDS = [
     'views.shared' => 'change shared views', 'kb.edit' => 'write articles', 'reports.view' => 'see reports', 'queues.members' => 'change who is in a queue',
     'settings.manage' => 'change Help Desk\'s settings', 'tests.read' => 'see test cases', 'tests.write' => 'write test cases',
     'tests.manage' => 'make test cases ready, retire them or keep the business processes',
+    'projects.read' => 'see the backlog', 'projects.write' => 'write backlog items', 'projects.approve' => 'approve build prompts, keep the sprints or drop backlog items',
 ];
 
 /** A right, with the sentence a person reads when they lack it. */

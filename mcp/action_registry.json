@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-24T12:30:53+00:00",
+    "generated_at": "2026-12-24T13:43:25+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -470,6 +470,72 @@
             "params": [
                 "archived"
             ],
+            "built": true,
+            "stub": false
+        },
+        "backlog": {
+            "screen": "backlog",
+            "url": "/projects/backlog/",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "the backlog items, and the tickets entered for the backlog that have no item yet",
+            "params": [
+                "q",
+                "state",
+                "kind",
+                "sprint",
+                "ticket",
+                "mine"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "backlog-item-view": {
+            "screen": "backlog-item-view",
+            "url": "/projects/backlog/{id}",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
+        "backlog-item-add": {
+            "screen": "backlog-item-add",
+            "url": "/projects/backlog/new",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "to create a backlog item, from a ticket or on its own",
+            "params": [
+                "ticket",
+                "sprint"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "backlog-item-edit": {
+            "screen": "backlog-item-edit",
+            "url": "/projects/backlog/{id}/edit",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "to change a draft backlog item's title, description, kind, priority and sprint",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
+        "sprints": {
+            "screen": "sprints",
+            "url": "/projects/sprints/",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "the sprints and how many backlog items each holds; a lead adds and changes them",
+            "params": [
+                "closed"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "project-approvals": {
+            "screen": "project-approvals",
+            "url": "/projects/approvals",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "the build prompts waiting for approval, and what was approved or sent back lately",
+            "params": [],
             "built": true,
             "stub": false
         },
@@ -3467,6 +3533,323 @@
             "confirm": true,
             "approval": "other",
             "log_event": "business_process.archive",
+            "who": "lead",
+            "built": true
+        },
+        "backlog_item_create": {
+            "action": "backlog_item_create",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/save.php",
+            "params": [
+                {
+                    "name": "title",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "description",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "kind",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "story or defect or task"
+                },
+                {
+                    "name": "priority",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "low or normal or high or urgent"
+                },
+                {
+                    "name": "sprint",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "ticket",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the ticket it comes from"
+                }
+            ],
+            "undo": "backlog_item_drop",
+            "confirm": false,
+            "approval": null,
+            "log_event": "backlog_item.create",
+            "who": "work",
+            "built": true
+        },
+        "backlog_item_update": {
+            "action": "backlog_item_update",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/save.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "description",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "kind",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "priority",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "sprint",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "empty takes it out of its sprint"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "backlog_item.update",
+            "who": "work",
+            "built": true
+        },
+        "backlog_artifact_save": {
+            "action": "backlog_artifact_save",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/artifact.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "artifact",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "to change an existing one; empty adds one"
+                },
+                {
+                    "name": "kind",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "story or acceptance or design or test_plan or build_prompt or other"
+                },
+                {
+                    "name": "title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "body",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "the text"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "backlog_item.artifact_save",
+            "who": "work",
+            "built": true
+        },
+        "backlog_artifact_remove": {
+            "action": "backlog_artifact_remove",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/artifact-remove.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "artifact",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": null,
+            "confirm": true,
+            "approval": null,
+            "log_event": "backlog_item.artifact_remove",
+            "who": "work",
+            "built": true
+        },
+        "backlog_item_submit": {
+            "action": "backlog_item_submit",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/submit.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "note",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "for the approver"
+                }
+            ],
+            "undo": "backlog_item_send_back",
+            "confirm": false,
+            "approval": null,
+            "log_event": "backlog_item.submit",
+            "who": "work",
+            "built": true
+        },
+        "backlog_item_approve": {
+            "action": "backlog_item_approve",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/approve.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "note",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": "backlog_item_send_back",
+            "confirm": false,
+            "approval": null,
+            "log_event": "backlog_item.approve",
+            "who": "lead",
+            "built": true
+        },
+        "backlog_item_send_back": {
+            "action": "backlog_item_send_back",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/send-back.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "note",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "why; needed unless the caller takes back what they submitted"
+                }
+            ],
+            "undo": null,
+            "confirm": false,
+            "approval": null,
+            "log_event": "backlog_item.send_back",
+            "who": "own or lead",
+            "built": true
+        },
+        "backlog_item_drop": {
+            "action": "backlog_item_drop",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/backlog/drop.php",
+            "params": [
+                {
+                    "name": "backlog_item",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "note",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": null,
+            "confirm": true,
+            "approval": null,
+            "log_event": "backlog_item.drop",
+            "who": "lead",
+            "built": true
+        },
+        "sprint_save": {
+            "action": "sprint_save",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/sprints/save.php",
+            "params": [
+                {
+                    "name": "sprint",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "to change an existing one"
+                },
+                {
+                    "name": "name",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "goal",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": null,
+                    "note": "starts_on (a day"
+                },
+                {
+                    "name": null,
+                    "note": "as 2027-01-15)"
+                },
+                {
+                    "name": "ends_on",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "state",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "planned or active or closed"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "sprint.save",
             "who": "lead",
             "built": true
         },

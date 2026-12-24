@@ -78,7 +78,7 @@ const groupsOf = async (page) => (await page.locator('.nxl-navbar .nxl-caption l
   await page.waitForSelector('nav.nxl-navigation.mob-navigation-active');
   ok(await shown(page, '#nav-inbox'), 'More opens the menu; support staff see the Inbox');
   const groups = await groupsOf(page);
-  ok(groups.join(',') === 'help,work,settings,me', 'support staff\'s groups: ' + groups.join(', '));
+  ok(groups.join(',') === 'help,work,projects,settings,me', 'support staff\'s groups: ' + groups.join(', '));
   ok((await page.locator('#nav-statuses').count()) === 0 && (await page.locator('#nav-my-settings').count()) === 1, 'Settings holds My settings only for support staff (no Statuses)');
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${SHOTS}/phone-more-menu.png` });
@@ -110,7 +110,7 @@ const groupsOf = async (page) => (await page.locator('.nxl-navbar .nxl-caption l
   const { ctx, page, errors } = await session(urls.requester, { width: 375, height: 740 });
   console.log('375 x 740 — a requester');
   const groups = await groupsOf(page);
-  ok(groups.join(',') === 'help,settings,me', 'a requester\'s groups: ' + groups.join(', ') + ' (no Work)');
+  ok(groups.join(',') === 'help,settings,me', 'a requester\'s groups: ' + groups.join(', ') + ' (no Work, no Projects)');
   ok((await page.locator('#nav-inbox').count()) === 0 && (await page.locator('#nav-my-settings').count()) === 1, 'no Inbox; My settings is there');
   ok(!(await shown(page, '#home-needs-me')) && await shown(page, '#home-my-tickets-empty'), 'home: no "Needs me", the empty "My tickets"');
   ok((await page.locator('#header-role-badge').innerText()).includes('Requester'), 'the badge reads Requester');
@@ -129,7 +129,7 @@ const groupsOf = async (page) => (await page.locator('.nxl-navbar .nxl-caption l
   ok(!(await shown(page, '#app-tabbar')), 'the tab bar is hidden on a desktop');
   ok(await shown(page, '#left-sidenav') && await shown(page, '#nav-statuses') && await shown(page, '#nav-reports'), 'the sidebar is shown, with Statuses and Reports');
   const groups = await groupsOf(page);
-  ok(groups.join(',') === 'help,work,settings,me', 'the admin\'s groups: ' + groups.join(', '));
+  ok(groups.join(',') === 'help,work,projects,settings,me', 'the admin\'s groups: ' + groups.join(', '));
   const nav = await page.locator('#left-sidenav').boundingBox();
   const bar = await page.locator('#assistant-bar').boundingBox();
   ok(bar.x >= nav.width - 1 && bar.y + bar.height >= 780, `the command bar sits at the bottom, right of the sidebar (x ${Math.round(bar.x)}, sidebar ${Math.round(nav.width)})`);

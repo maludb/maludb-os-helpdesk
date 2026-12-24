@@ -41,7 +41,7 @@ ok(trim((string) shell_exec('grep -rl "render_nav_stub(" ' . escapeshellarg(dirn
 $menu = fn (string $j): array => (preg_match_all('/id="nav-([a-z-]+)"/', page($j, '/')['body'], $m) ? $m[1] : []);
 $groups = fn (string $j): array => (preg_match_all('/nxl-caption"><label>([^<]+)</', page($j, '/')['body'], $m) ? $m[1] : []);
 ok($groups($jUser) === ['Help', 'Settings', 'Me'] && !in_array('inbox', $menu($jUser), true) && in_array('my-settings', $menu($jUser), true), 'a requester-only person sees Help, My settings (and Me): ' . implode(', ', $groups($jUser)));
-ok($groups($jSupport) === ['Help', 'Work', 'Settings', 'Me'] && in_array('canned', $menu($jSupport), true) && !in_array('statuses', $menu($jSupport), true) && !in_array('reports', $menu($jSupport), true), 'support staff see Work (Canned responses) but no Reports and no admin settings');
+ok($groups($jSupport) === ['Help', 'Work', 'Projects', 'Settings', 'Me'] && in_array('backlog', $menu($jSupport), true) && in_array('canned', $menu($jSupport), true) && !in_array('statuses', $menu($jSupport), true) && !in_array('reports', $menu($jSupport), true), 'support staff see Work (Canned responses) and Projects (Backlog) but no Reports and no admin settings');
 ok(in_array('reports', $menu($jLead), true) && in_array('queues', $menu($jLead), true) && !in_array('statuses', $menu($jLead), true), 'a lead sees Reports and Queues, not Statuses');
 ok(in_array('statuses', $menu($jAdmin), true) && in_array('agents', $menu($jAdmin), true), 'an admin sees every settings item');
 ok(!in_array('canned', $menu($jCollab), true) && in_array('inbox', $menu($jCollab), true), 'a collaborator sees the Inbox but not Canned responses');

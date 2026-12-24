@@ -272,6 +272,49 @@ Actions (base `/settings/processes/`):
 | `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (a top-level process or empty) | restore prior | | other | `business_process.save` | lead |
 | `business_process_archive` | `archive.php` | **business_process**, restore (yes puts it back in the list) | restore | ✔ | other | `business_process.archive` | lead |
 
+
+## Projects: the backlog, sprints and approvals
+
+The work that comes out of tickets (`docs/build-specs/projects.md`; db/022). A ticket a user entered becomes a backlog item
+(`BL-1001`); the team writes its artifacts — the story, the acceptance criteria, a design note, a test plan and the **build
+prompt** an agent will run to build the code — and submits it; a Lead approves the build prompt or sends it back. An item's
+artifacts change only while it is a draft, and every decision is kept with the words of the prompt it was made on.
+`projects.read` sees it all, `projects.write` writes and submits, `projects.approve` approves, sends back, drops and keeps
+the sprints. Approving is a person's act: an agent is refused.
+
+Screens:
+
+| Screen id | URL | When the user wants… |
+| --- | --- | --- |
+| `backlog` | `/projects/backlog/` | the backlog items, and the tickets entered for the backlog that have no item yet (params: `q`, `state`, `kind`, `sprint`, `ticket`, `mine`) |
+| `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided |
+| `backlog-item-add` | `/projects/backlog/new` | to create a backlog item, from a ticket or on its own (params: `ticket`, `sprint`) |
+| `backlog-item-edit` | `/projects/backlog/{id}/edit` | to change a draft backlog item's title, description, kind, priority and sprint |
+| `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |
+| `project-approvals` | `/projects/approvals` | the build prompts waiting for approval, and what was approved or sent back lately |
+
+Actions (base `/projects/backlog/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `backlog_item_create` | `save.php` | **title**, description, kind (story or defect or task), priority (low or normal or high or urgent), sprint, ticket (the ticket it comes from) | backlog_item_drop | | | `backlog_item.create` | work |
+| `backlog_item_update` | `save.php` | **backlog_item**, title, description, kind, priority, sprint (empty takes it out of its sprint) | restore prior | | | `backlog_item.update` | work |
+| `backlog_artifact_save` | `artifact.php` | **backlog_item**, artifact (to change an existing one; empty adds one), **kind** (story or acceptance or design or test_plan or build_prompt or other), title, **body** (the text) | restore prior | | | `backlog_item.artifact_save` | work |
+| `backlog_artifact_remove` | `artifact-remove.php` | **backlog_item**, **artifact** | — | ✔ | | `backlog_item.artifact_remove` | work |
+| `backlog_item_submit` | `submit.php` | **backlog_item**, note (for the approver) | backlog_item_send_back | | | `backlog_item.submit` | work |
+| `backlog_item_approve` | `approve.php` | **backlog_item**, note | backlog_item_send_back | | | `backlog_item.approve` | lead |
+| `backlog_item_send_back` | `send-back.php` | **backlog_item**, note (why; needed unless the caller takes back what they submitted) | — | | | `backlog_item.send_back` | own or lead |
+| `backlog_item_drop` | `drop.php` | **backlog_item**, note | — | ✔ | | `backlog_item.drop` | lead |
+
+Actions (base `/projects/sprints/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sprint_save` | `save.php` | sprint (to change an existing one), **name**, goal, starts_on (a day, as 2027-01-15), ends_on, state (planned or active or closed) | restore prior | | | `sprint.save` | lead |
+
+`work` here = `projects.write`; `lead` = `projects.approve`. `backlog_item_approve` is refused to an agent: a person approves
+the prompt an agent will run. The title, the description, the kind and the artifacts change only while the item is a draft.
+
 ## Views and the board
 
 Screens:

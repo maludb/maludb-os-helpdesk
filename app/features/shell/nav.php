@@ -27,6 +27,11 @@ function nav_groups(): array
             ['canned',        '/canned/',       'feather-message-square', 'Canned responses', 'tickets.work'],
             ['reports',       '/reports/',      'feather-bar-chart-2', 'Reports',          'reports.view'],
         ],
+        'Projects' => [                                                                              // db/022: the work that comes out of tickets
+            ['backlog',       '/projects/backlog/',   'feather-list',         'Backlog',          'projects.read'],
+            ['sprints',       '/projects/sprints/',   'feather-calendar',     'Sprints',          'projects.read'],
+            ['approvals',     '/projects/approvals',  'feather-check-circle', 'Approvals',        'projects.read'],
+        ],
         'Settings' => [
             ['queues',        '/settings/queues/',     'feather-git-branch',  'Queues',          'settings.manage|queues.members'],
             ['statuses',      '/settings/statuses/',   'feather-flag',        'Statuses',        'settings.manage'],
@@ -158,7 +163,7 @@ function back_link(): ?array
             }
         }
     }
-    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester'] as $dir => $label) {
+    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item'] as $dir => $label) {
         if (preg_match('#^/' . $dir . '/\d+$#', $path)) {
             return [$back, $label];
         }
