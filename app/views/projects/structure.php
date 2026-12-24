@@ -1,5 +1,5 @@
 <?php /** Projects, modules and business processes as a tree (screen `project-structure`). Data: projects (each with modules, each with processes), unplaced (processes in no module), withArchived, manage (projects and modules),
-          manageProcesses (business processes), apps (key => name), allModules (active, for "move to"), here, notice */
+          manageProcesses (business processes), apps (key => name), allModules (active, for "move to"), allProcesses (active, in tree order, for "under"), here, notice */
 $form = static fn (string $action, string $inner, string $extra = ''): string => '<form method="post" action="' . $action . '" hx-post="' . $action . '" hx-target="#flash" ' . $extra . '>' . csrf_field() . '<input type="hidden" name="return_to" value="' . e($here) . '">' . $inner . '</form>';
 $appSelect = static function (string $id, ?string $chosen) use ($apps): string {
     if ($apps === []) {
@@ -18,18 +18,27 @@ $moduleSelect = static function (string $id, ?int $chosen) use ($allModules): st
     }
     return '<select name="module" id="' . $id . '" class="form-select btn-touch w-auto" aria-label="Module">' . $o . '</select>';
 };
-/** One business process row (a part of another is indented), with rename / move / archive for those who keep the list. */
-$process = static function (array $bp) use ($form, $moduleSelect, $manageProcesses): string {
-    $pid = (int) $bp['process_id']; $gone = $bp['archived_at'] !== null; $part = $bp['parent_id'] !== null;
-    $h = '<div class="py-1 ' . ($part ? 'ps-4' : '') . '" id="structure-process-' . $pid . '"><div class="d-flex flex-wrap align-items-center gap-2"><i class="feather-git-merge text-muted"></i>'
-        . '<span class="flex-grow-1 ' . ($gone ? 'text-muted text-decoration-line-through' : '') . '" id="structure-process-' . $pid . '-name">' . e($bp['name']) . '</span>'
+/** One business process row, indented by its depth (db/024: any depth), with rename / move / add under it / archive for those who keep the list. */
+$process = static function (array $bp) use ($form, $moduleSelect, $manageProcesses, $allProcesses): string {
+    $pid = (int) $bp['process_id']; $gone = $bp['archived_at'] !== null; $depth = min((int) $bp['depth'], 8);
+    $h = '<div class="py-1" style="padding-left: ' . (1.25 * $depth) . 'rem" id="structure-process-' . $pid . '" data-depth="' . (int) $bp['depth'] . '"><div class="d-flex flex-wrap align-items-center gap-2"><i class="feather-' . ($bp['child_count'] > 0 ? 'git-merge' : 'corner-down-right') . ' text-muted"></i>'
+        . '<span class="flex-grow-1 ' . ($gone ? 'text-muted text-decoration-line-through' : ($bp['child_count'] > 0 ? 'fw-semibold' : '')) . '" id="structure-process-' . $pid . '-name">' . e($bp['name']) . '</span>'
         . '<span class="fs-12 text-muted">' . (int) $bp['test_case_count'] . ' test case' . ($bp['test_case_count'] === 1 ? '' : 's') . ' · ' . (int) $bp['ticket_count'] . ' ticket' . ($bp['ticket_count'] === 1 ? '' : 's') . '</span></div>';
     if ($manageProcesses && !$gone) {
-        $h .= '<details class="ms-4" id="structure-process-' . $pid . '-edit"><summary class="fs-12 fw-semibold">Rename' . ($part ? '' : ' or move') . '</summary>'
+        $under = '<option value="">At the top of its module</option>';
+        foreach ($allProcesses as $o) {
+            if ($o['process_id'] !== $pid) {
+                $under .= '<option value="' . (int) $o['process_id'] . '"' . ($bp['parent_id'] === $o['process_id'] ? ' selected' : '') . '>Under ' . e($o['label']) . '</option>';
+            }
+        }
+        $h .= '<details class="ms-4" id="structure-process-' . $pid . '-edit"><summary class="fs-12 fw-semibold">Add under it, rename or move</summary>'
+            . $form('/settings/processes/save.php', '<input type="hidden" name="parent" value="' . $pid . '"><input type="text" name="name" id="structure-process-' . $pid . '-child-field-name" class="form-control btn-touch flex-grow-1 w-auto" maxlength="120" required aria-label="A process under ' . e($bp['name']) . '" placeholder="A process under ' . e($bp['name']) . '">'
+                . '<button type="submit" class="btn btn-light btn-touch" id="structure-process-' . $pid . '-child-add-btn"><i class="feather-plus me-1"></i>Add under it</button>', 'class="d-flex flex-wrap gap-2 mt-2" id="structure-process-' . $pid . '-child-form"')
             . $form('/settings/processes/save.php', '<input type="hidden" name="business_process" value="' . $pid . '"><input type="text" name="name" id="structure-process-' . $pid . '-field-name" class="form-control btn-touch flex-grow-1 w-auto" maxlength="120" required aria-label="Name" value="' . e($bp['name']) . '">'
-                . ($part ? '' : $moduleSelect('structure-process-' . $pid . '-field-module', $bp['module_id'])) . '<button type="submit" class="btn btn-primary btn-touch" id="structure-process-' . $pid . '-save-btn">Save</button>', 'class="d-flex flex-wrap gap-2 mt-2"')
+                . '<select name="parent" id="structure-process-' . $pid . '-field-parent" class="form-select btn-touch w-auto" style="max-width: 100%" aria-label="Under">' . $under . '</select>'
+                . ($bp['parent_id'] === null ? $moduleSelect('structure-process-' . $pid . '-field-module', $bp['module_id']) : '') . '<button type="submit" class="btn btn-primary btn-touch" id="structure-process-' . $pid . '-save-btn">Save</button>', 'class="d-flex flex-wrap gap-2 mt-2"')
             . $form('/settings/processes/archive.php', '<input type="hidden" name="business_process" value="' . $pid . '"><button type="submit" class="btn btn-light btn-sm mt-2" id="structure-process-' . $pid . '-archive-btn">Archive</button>',
-                'hx-confirm="Take ' . e($bp['name']) . ' out of the list' . ($bp['child_count'] > 0 ? ', with the ' . (int) $bp['child_count'] . ' under it' : '') . '? What already names it keeps it."') . '</details>';
+                'hx-confirm="Take ' . e($bp['name']) . ' out of the list, with everything under it? What already names it keeps it."') . '</details>';
     }
     return $h . '</div>';
 }; ?>
@@ -37,7 +46,7 @@ $process = static function (array $bp) use ($form, $moduleSelect, $manageProcess
 <div class="main-content" id="project-structure-content">
     <?= view('shared/notice.php', ['notice' => $notice]) ?>
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="project-structure-intro">
-        <div class="flex-grow-1 fs-12 text-muted">A project has modules; a module has business processes. Tickets and test cases choose a business process from here.</div>
+        <div class="flex-grow-1 fs-12 text-muted">A project has modules; a module has business processes; a business process can have processes under it, to any depth. Tickets and test cases choose one from here, at any level.</div>
         <?= hx_link('/projects/structure/' . ($withArchived ? '' : '?archived=yes'), $withArchived ? 'Hide archived' : 'Show archived', 'fs-12 fw-semibold', 'id="project-structure-archived-toggle"') ?>
     </div>
     <?php if ($projects === []): ?>
@@ -108,7 +117,7 @@ $process = static function (array $bp) use ($form, $moduleSelect, $manageProcess
     <?php endif; ?>
     <?php if ($unplaced !== []): ?>
     <div class="card mb-3" id="project-structure-unplaced"><div class="card-header"><h5 class="card-title mb-0">Business processes not in a module (<?= count($unplaced) ?>)</h5></div><div class="card-body">
-        <div class="fs-12 text-muted mb-2">These still work on tickets and test cases. Open "Rename or move" to place one in a module; its parts go with it.</div>
+        <div class="fs-12 text-muted mb-2">These still work on tickets and test cases. Open "Add under it, rename or move" to place one in a module; everything under it goes with it.</div>
         <?php foreach ($unplaced as $bp) { echo $process($bp); } ?>
     </div></div>
     <?php endif; ?>

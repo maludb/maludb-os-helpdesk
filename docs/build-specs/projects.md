@@ -91,3 +91,18 @@ The owner: "under PROJECTS we need to be able to add and maintain projects, modu
   module is still the application it was reported from); permissions per project.
 - Proof: `tests/projects/structure.php` (39 checks) and the browser proof, in `tests/projects/run.sh`.
 
+## 8. Business processes to any depth (db/024, 2026-12-24)
+
+The owner's example, in the Cidery module: "Maintain Ingredient Inventory" includes "Maintain Item Class" (which includes "Add
+Item Class", "Edit Item Class", "Delete Item Class"), "Maintain Items", "Maintain Vendors" and "Process Purchase Orders".
+
+- A business process may sit under another to any depth (twenty at most). db/019's one-level rule is gone; the column never
+  limited it. Three SQL helpers read the tree everywhere: `business_process_names()`, `business_process_path()` (the label:
+  "A › B › C") and `business_process_tree_ids()` (a process and everything under it).
+- A ticket or a test case may name a process at any level; it shows the whole path. The test-case filter by a process finds
+  what is anywhere under it. The chooser searches the whole path.
+- Moving a process takes everything under it; it cannot go under itself or under something beneath it. A process under another
+  is in its parent's module; moving the top to another module moves the tree. Archiving takes everything under it.
+- The Projects screen indents by depth and offers "Add under it" on every process. Proof: section 5 of
+  `tests/projects/structure.php` (the owner's example).
+

@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-24T14:25:08+00:00",
+    "generated_at": "2026-12-24T15:34:30+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -3509,14 +3509,20 @@
                     "hint": ""
                 },
                 {
-                    "name": "parent",
-                    "required": false,
-                    "repeated": false,
-                    "hint": "a top-level process or empty"
+                    "name": null,
+                    "note": "parent (the process it is under"
                 },
                 {
                     "name": null,
-                    "note": "module (the module of a project it belongs to"
+                    "note": "at any depth"
+                },
+                {
+                    "name": null,
+                    "note": "or empty for the top)"
+                },
+                {
+                    "name": null,
+                    "note": "module (the module of a project a top-level process belongs to"
                 },
                 {
                     "name": null,

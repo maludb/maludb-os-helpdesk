@@ -21,10 +21,10 @@ function test_case_visible(): array
 }
 
 const TEST_CASE_SELECT = "SELECT tc.id AS test_case_id, tc.number, tc.title, tc.source_app, tc.source_path, tc.source_title, tc.source_url, tc.business_process_id,
-        CASE WHEN bp.id IS NULL THEN NULL WHEN pp.id IS NULL THEN bp.name ELSE pp.name || ' › ' || bp.name END AS business_process, tc.objective, tc.preconditions,
+        business_process_path(tc.business_process_id) AS business_process, tc.objective, tc.preconditions,
         tc.state, tc.version, tc.owner_member_id, om.display_name AS owner_name, tc.ready_at, tc.retired_at, tc.created_at, tc.updated_at,
         (SELECT count(*) FROM test_case_steps s WHERE s.test_case_id = tc.id) AS step_count
-   FROM test_cases tc LEFT JOIN business_processes bp ON bp.id = tc.business_process_id LEFT JOIN business_processes pp ON pp.id = bp.parent_id
+   FROM test_cases tc
         LEFT JOIN members om ON om.id = tc.owner_member_id";
 
 function test_case_cast(array $t): array
@@ -50,7 +50,7 @@ function test_cases_where(array $f): array
         $args['app'] = (string) $f['app'];
     }
     if (!empty($f['process'])) {
-        $w[] = '(tc.business_process_id = :process OR bp.parent_id = :process)';
+        $w[] = 'tc.business_process_id IN (SELECT business_process_tree_ids(:process))';       // it, and every process under it (db/024)
         $args['process'] = (int) $f['process'];
     }
     if (isset(TEST_STATES[$f['state'] ?? ''])) {
@@ -142,7 +142,9 @@ function find_test_cases_page(PDO $pdo, string $q, int $page): array
 }
 
 // ---- business processes ------------------------------------------------------------------------------------------------
-const PROCESS_SELECT = "SELECT bp.id AS process_id, bp.name, bp.parent_id, pp.name AS parent_name, CASE WHEN pp.id IS NULL THEN bp.name ELSE pp.name || ' › ' || bp.name END AS label, bp.archived_at,
+// db/024: a process may have processes under it to any depth. `label` is the whole path; `depth` 0 is the top.
+const PROCESS_ORDER = ' ORDER BY (SELECT array_agg(lower(n) ORDER BY o) FROM unnest(business_process_names(bp.id)) WITH ORDINALITY AS u(n, o)), bp.id';
+const PROCESS_SELECT = "SELECT bp.id AS process_id, bp.name, bp.parent_id, pp.name AS parent_name, business_process_path(bp.id) AS label, cardinality(business_process_names(bp.id)) - 1 AS depth, bp.archived_at,
         bp.module_id, (SELECT pm.name FROM project_modules pm WHERE pm.id = bp.module_id) AS module_name,
         (SELECT count(*) FROM test_cases tc WHERE tc.business_process_id = bp.id) AS test_case_count, (SELECT count(*) FROM tickets t WHERE t.business_process_id = bp.id) AS ticket_count,
         (SELECT count(*) FROM business_processes c WHERE c.parent_id = bp.id AND c.archived_at IS NULL) AS child_count
@@ -150,16 +152,16 @@ const PROCESS_SELECT = "SELECT bp.id AS process_id, bp.name, bp.parent_id, pp.na
 
 function process_cast(array $p): array
 {
-    foreach (['process_id', 'parent_id', 'module_id', 'test_case_count', 'ticket_count', 'child_count'] as $k) {
+    foreach (['process_id', 'parent_id', 'module_id', 'depth', 'test_case_count', 'ticket_count', 'child_count'] as $k) {
         $p[$k] = $p[$k] === null ? null : (int) $p[$k];
     }
     return $p;
 }
 
-/** The list in reading order: a parent, then its children. Archived ones only when asked. */
+/** The list in reading order: a process, then everything under it, level by level. Archived ones only when asked. */
 function find_business_processes(PDO $pdo, bool $withArchived = false): array
 {
-    $st = $pdo->query(PROCESS_SELECT . ($withArchived ? '' : ' WHERE bp.archived_at IS NULL') . ' ORDER BY lower(COALESCE(pp.name, bp.name)), (pp.id IS NOT NULL), lower(bp.name), bp.id');
+    $st = $pdo->query(PROCESS_SELECT . ($withArchived ? '' : ' WHERE bp.archived_at IS NULL') . PROCESS_ORDER);
     return array_map('process_cast', $st->fetchAll());
 }
 
@@ -176,12 +178,12 @@ function find_business_processes_page(PDO $pdo, string $q, int $page): array
     $where = 'bp.archived_at IS NULL';
     $args = [];
     if ($q !== '') {
-        $where .= ' AND (bp.name ILIKE :q OR pp.name ILIKE :q)';
+        $where .= ' AND business_process_path(bp.id) ILIKE :q';
         $args['q'] = picker_like($q);
     }
-    $n = $pdo->prepare("SELECT count(*) FROM business_processes bp LEFT JOIN business_processes pp ON pp.id = bp.parent_id WHERE $where");
+    $n = $pdo->prepare("SELECT count(*) FROM business_processes bp WHERE $where");
     $n->execute($args);
-    $st = $pdo->prepare(PROCESS_SELECT . " WHERE $where ORDER BY lower(COALESCE(pp.name, bp.name)), (pp.id IS NOT NULL), lower(bp.name), bp.id LIMIT " . PICKER_PAGE_SIZE . ' OFFSET ' . (($page - 1) * PICKER_PAGE_SIZE));
+    $st = $pdo->prepare(PROCESS_SELECT . " WHERE $where" . PROCESS_ORDER . ' LIMIT ' . PICKER_PAGE_SIZE . ' OFFSET ' . (($page - 1) * PICKER_PAGE_SIZE));
     $st->execute($args);
     return picker_result(array_map('process_cast', $st->fetchAll()), (int) $n->fetchColumn(), $page);
 }

@@ -25,11 +25,13 @@ ok(count(activity('business_process.save', $since)) === 1, 'business_process.sav
 $recv = (int) ($b['record_id'] ?? 0);
 ok($c === 200 && (int) one('SELECT parent_id FROM business_processes WHERE id = :id', ['id' => $recv]) === $p2p, 'and "SMOKE Receiving" under it');
 [$c, $b] = act($lena, '/settings/processes/save.php', ['name' => 'SMOKE Too deep', 'parent' => $recv]);
-ok($c === 422 && str_contains(msg($b), 'two levels'), 'a third level is refused in words');
+$deep = (int) ($b['record_id'] ?? 0);
+ok($c === 200 && (int) one('SELECT parent_id FROM business_processes WHERE id = :id', ['id' => $deep]) === $recv, 'a third level is accepted (db/024: any depth)');
+act($lena, '/settings/processes/archive.php', ['business_process' => $deep]);
 [$c, $b] = act($lena, '/settings/processes/save.php', ['name' => 'smoke purchase to pay']);
 ok($c === 422 && str_contains(msg($b), 'already a process called'), 'the same name again (any capitals): 422');
 [$c, $b] = act($lena, '/settings/processes/save.php', ['business_process' => $p2p, 'parent' => $recv]);
-ok($c === 422, 'a process with processes under it cannot be put under another');
+ok($c === 422 && str_contains(msg($b), 'is under this process'), 'a process cannot be put under one that is under it');
 [$c, $b] = act($lena, '/settings/processes/save.php', ['name' => 'SMOKE Order to cash']);
 $o2c = (int) ($b['record_id'] ?? 0);
 [$c, $b] = act($lena, '/settings/processes/save.php', ['business_process' => $o2c, 'name' => 'SMOKE Order to cash (sales)']);
@@ -187,7 +189,7 @@ ok($c === 200 && (int) ticket_row($k1)['test_case_id'] === $t1, 'the ticket that
 [$c, $b] = screen($marco, '/tests/');
 ok(($b['test_cases'] ?? null) === [] && count(screen($marco, '/tests/?state=all')[1]['test_cases'] ?? []) === 1, 'it leaves the list, and "All" still shows it');
 [$c, $b] = act($lena, '/settings/processes/archive.php', ['business_process' => $p2p]);
-ok($c === 200 && (int) one('SELECT count(*) FROM business_processes WHERE archived_at IS NOT NULL') === 2, 'archiving "Purchase to pay" archives "Receiving" with it');
+ok($c === 200 && (int) one('SELECT count(*) FROM business_processes WHERE archived_at IS NOT NULL AND id IN (:a, :b)', ['a' => $p2p, 'b' => $recv]) === 2, 'archiving "Purchase to pay" archives "Receiving" with it');
 ok((int) ticket_row($k1)['business_process_id'] === $recv && str_contains(page($priya, '/tickets/' . $k1)['body'], 'SMOKE Purchase to pay › SMOKE Receiving'), 'the ticket that names it keeps it');
 [$c, $b] = act($priya, '/tickets/save.php', ['subject' => 'SMOKE archived process', 'body' => 'x', 'business_process' => $recv]);
 ok($c === 422 && isset(fields($b)['business_process']), 'a new ticket cannot choose it: 422');

@@ -114,7 +114,7 @@ function ticket_facts(PDO $pdo, int $id): ?array
     $st = $pdo->prepare('SELECT t.id AS ticket_id, t.number, t.subject, t.queue_id, t.status_id, s.key AS status, s.category AS status_category, t.requester_id, r.member_id AS requester_member_id, r.kind AS requester_kind,
                                 r.display_name AS requester_name, r.primary_email::text AS requester_email, t.assignee_member_id, t.organization_id, t.solved_at, t.closed_at, t.merged_into_id, t.priority, t.type_id, t.category_id, t.due_at, t.external_id, t.custom_values, t.test_case_id, t.business_process_id, t.backlog,
                                 (SELECT tc.number || \' \' || tc.title FROM test_cases tc WHERE tc.id = t.test_case_id) AS test_case,
-                                (SELECT CASE WHEN pp.id IS NULL THEN bp.name ELSE pp.name || \' › \' || bp.name END FROM business_processes bp LEFT JOIN business_processes pp ON pp.id = bp.parent_id WHERE bp.id = t.business_process_id) AS business_process
+                                business_process_path(t.business_process_id) AS business_process
                            FROM tickets t JOIN ticket_statuses s ON s.id = t.status_id JOIN requesters r ON r.id = t.requester_id WHERE t.id = :id');
     $st->execute(['id' => $id]);
     $t = $st->fetch();

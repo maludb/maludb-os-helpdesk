@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-/** Action `business_process_save` (log `business_process.save`; tests.manage): add a business process, or rename or move one (`business_process`). name; parent (a top-level process, or empty); module (db/023: a module of a project, or empty — a process under another is in its parent's module). */
+/** Action `business_process_save` (log `business_process.save`; tests.manage): add a business process, or rename or move one (`business_process`). name; parent (the process it is under, at any depth — db/024 — or empty for the top); module (db/023: a module of a project, or empty — a process under another is in its parent's module). */
 require_once dirname(__DIR__, 3) . '/app/features/tests/handler.php';
 hd_handler_begin();
 require_right('tests.manage');

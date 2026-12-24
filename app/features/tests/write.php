@@ -118,30 +118,28 @@ function retire_test_case(PDO $pdo, int $id, int $by): void
 
 // ---- business processes ------------------------------------------------------------------------------------------------
 /**
- * Add (id null) or change a business process. One level of parents: a process under another cannot have processes under it.
- * $moduleId (db/023): the module of a project it belongs to, or null; a process under another is in its parent's module, and
- * the processes under this one follow it.
+ * Add (id null) or change a business process. A process may sit under another to any depth (db/024); it cannot be put under
+ * itself or under a process that is under it. $moduleId (db/023): the module of a project a top-level process belongs to, or
+ * null; a process under another is in its parent's module, and everything under this one follows it.
  */
 function save_business_process(PDO $pdo, ?int $id, string $name, ?int $parentId, ?int $moduleId, int $by): int
-{
-    $id = save_business_process_row($pdo, $id, $name, $parentId, $parentId === null ? $moduleId : (find_business_process($pdo, $parentId)['module_id'] ?? null), $by);
-    $pdo->prepare('UPDATE business_processes c SET module_id = p.module_id, updated_at = now() FROM business_processes p WHERE p.id = :id AND c.parent_id = p.id AND c.module_id IS DISTINCT FROM p.module_id')->execute(['id' => $id]);
-    return $id;
-}
-
-function save_business_process_row(PDO $pdo, ?int $id, string $name, ?int $parentId, ?int $moduleId, int $by): int
 {
     if ($parentId !== null) {
         $p = find_business_process($pdo, $parentId);
         if ($p === null || $p['archived_at'] !== null) {
             throw new DomainException('That parent process is not in the list.');
         }
-        if ($p['parent_id'] !== null) {
-            throw new DomainException($p['name'] . ' is already under ' . $p['parent_name'] . '; the list has two levels.');
+        if ($id !== null) {
+            $st = $pdo->prepare('SELECT 1 FROM business_process_tree_ids(:id) t(id) WHERE t.id = :p');
+            $st->execute(['id' => $id, 'p' => $parentId]);
+            if ($st->fetchColumn() !== false) {
+                throw new DomainException($parentId === $id ? 'A process cannot be put under itself.' : $p['label'] . ' is under this process, so this one cannot go under it.');
+            }
         }
-        if ($id !== null && ($parentId === $id || (find_business_process($pdo, $id)['child_count'] ?? 0) > 0)) {
-            throw new DomainException('A process that has processes under it cannot be put under another.');
+        if ($p['depth'] >= 19) {
+            throw new DomainException('That is too deep: a process can be twenty levels down at most.');
         }
+        $moduleId = $p['module_id'];
     }
     try {
         if ($id === null) {
@@ -150,6 +148,7 @@ function save_business_process_row(PDO $pdo, ?int $id, string $name, ?int $paren
             return (int) $st->fetchColumn();
         }
         $pdo->prepare('UPDATE business_processes SET name = :n, parent_id = :p, module_id = :m, updated_at = now() WHERE id = :id')->execute(['n' => $name, 'p' => $parentId, 'm' => $moduleId, 'id' => $id]);
+        $pdo->prepare('UPDATE business_processes SET module_id = :m, updated_at = now() WHERE id IN (SELECT business_process_tree_ids(:id)) AND module_id IS DISTINCT FROM :m2')->execute(['m' => $moduleId, 'm2' => $moduleId, 'id' => $id]);
         return $id;
     } catch (PDOException $e) {
         if ((string) $e->getCode() === '23505') {
@@ -159,11 +158,11 @@ function save_business_process_row(PDO $pdo, ?int $id, string $name, ?int $paren
     }
 }
 
-/** Out of the list: nothing new can choose it; the test cases and tickets that name it keep it. Its children go with it. */
+/** Out of the list: nothing new can choose it; the test cases and tickets that name it keep it. Everything under it goes with it. */
 function archive_business_process(PDO $pdo, int $id): int
 {
-    $st = $pdo->prepare('UPDATE business_processes SET archived_at = now(), updated_at = now() WHERE (id = :id OR parent_id = :id2) AND archived_at IS NULL');
-    $st->execute(['id' => $id, 'id2' => $id]);
+    $st = $pdo->prepare('UPDATE business_processes SET archived_at = now(), updated_at = now() WHERE id IN (SELECT business_process_tree_ids(:id)) AND archived_at IS NULL');
+    $st->execute(['id' => $id]);
     return $st->rowCount();
 }
 

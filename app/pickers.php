@@ -95,7 +95,7 @@ return [
             return $r;
         },
         'label' => static function (PDO $pdo, int $id): ?string {
-            $st = $pdo->prepare("SELECT CASE WHEN pp.id IS NULL THEN bp.name ELSE pp.name || ' › ' || bp.name END FROM business_processes bp LEFT JOIN business_processes pp ON pp.id = bp.parent_id WHERE bp.id = :id");
+            $st = $pdo->prepare('SELECT business_process_path(bp.id) FROM business_processes bp WHERE bp.id = :id');
             $st->execute(['id' => $id]);
             $v = $st->fetchColumn();
             return $v === false ? null : (string) $v;

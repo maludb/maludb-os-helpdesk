@@ -269,7 +269,7 @@ Actions (base `/settings/processes/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (a top-level process or empty), module (the module of a project it belongs to, or empty) | restore prior | | other | `business_process.save` | lead |
+| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (the process it is under, at any depth, or empty for the top), module (the module of a project a top-level process belongs to, or empty) | restore prior | | other | `business_process.save` | lead |
 | `business_process_archive` | `archive.php` | **business_process**, restore (yes puts it back in the list) | restore | ✔ | other | `business_process.archive` | lead |
 
 
