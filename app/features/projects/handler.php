@@ -39,12 +39,20 @@ function project_day(string $name, string $label, array &$errors, ?string $keep 
     return $v;
 }
 
-/** The gate of every screen and handler on one backlog item: the right to see the backlog, then the record. */
+/**
+ * The gate of every screen and handler on one backlog item: the record, for those who see the backlog (projects.read) — and for
+ * anyone who may see the ticket it came from (the requester follows what became of their ticket; they change nothing: every
+ * write asks for projects.write or projects.approve after this). To the others it does not exist.
+ */
 function backlog_item_from_request(PDO $pdo): array
 {
-    require_right('projects.read');
+    require_login();
     $id = request_integer('backlog_item') ?? request_integer('id') ?? refuse(404, 'Backlog item not found.');
-    return find_backlog_item($pdo, $id) ?? refuse(404, 'Backlog item not found.');
+    $b = find_backlog_item($pdo, $id) ?? refuse(404, 'Backlog item not found.');
+    if (!has_right('projects.read') && !$b['ticket_visible']) {
+        refuse(404, 'Backlog item not found.');
+    }
+    return $b;
 }
 
 /** The gate of a change to an item's artifacts, title or description: the right to write, and a draft. */

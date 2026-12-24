@@ -287,7 +287,7 @@ Screens:
 | Screen id | URL | When the user wants… |
 | --- | --- | --- |
 | `backlog` | `/projects/backlog/` | the backlog items, and the tickets entered for the backlog that have no item yet (params: `q`, `state`, `kind`, `sprint`, `ticket`, `mine`) |
-| `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided |
+| `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided (also open, read only, to anyone who may see that ticket) |
 | `backlog-item-add` | `/projects/backlog/new` | to create a backlog item, from a ticket or on its own (params: `ticket`, `sprint`) |
 | `backlog-item-edit` | `/projects/backlog/{id}/edit` | to change a draft backlog item's title, description, kind, priority and sprint |
 | `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |

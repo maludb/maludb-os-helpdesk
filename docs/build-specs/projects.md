@@ -37,7 +37,9 @@ The activity log carries the same events with the prompt's fingerprint, never it
 | `projects.write` | Create items, write artifacts, submit, plan into a sprint | support, lead, admin |
 | `projects.approve` | Approve or send back a build prompt, keep the sprints, drop items | lead, admin |
 
-A requester has no Projects section. The ticket an item came from is named only to those who may see that ticket.
+A requester has no Projects section, but whoever may see a ticket sees its backlog items on the ticket and can open them, read
+only — the artifacts, the build prompt and what was decided (the owner, 2026-12-24). The ticket an item came from is named only
+to those who may see that ticket.
 
 ## 4. As built — slice 1, the structure (2026-12-24)
 
@@ -66,7 +68,7 @@ A requester has no Projects section. The ticket an item came from is named only 
 ## 6. For the owner to decide
 
 1. May the person who submitted an item also approve it? *As built: yes, if they hold `projects.approve`.*
-2. Who else should see Projects — requesters, so the person who entered a ticket can follow its item? *As built: no.*
+2. ~~Who else should see Projects?~~ Decided 2026-12-24: requesters see the backlog items of their own tickets, read only.
 3. Should every backlog item need an approved prompt, or only those an agent builds? *As built: only submit needs one.*
 4. Which agent builds, and where does its work land (a branch of the application's repository, a pull request)?
 5. Is one approval enough, or two (the business process owner for the "what", a technical lead for the prompt)?

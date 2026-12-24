@@ -1,9 +1,10 @@
-<?php /** One backlog item (screen `backlog-item-view`). Data: b, artifacts (the build prompt first), decisions (newest first), may, sprints, tz, here, notice */
+<?php /** One backlog item (screen `backlog-item-view`). Data: b, artifacts (the build prompt first), decisions (newest first), may, canList (sees the backlog; else came from their ticket), sprints, tz, here, notice */
 $id = (int) $b['backlog_item_id']; [$stateLabel, $stateColor] = BACKLOG_STATES[$b['state']];
 $prompt = null; foreach ($artifacts as $a) { if ($a['kind'] === 'build_prompt') { $prompt = $a; } }
 $post = static fn (string $file, string $inner, string $extra = ''): string => '<form method="post" action="/projects/backlog/' . $file . '" hx-post="/projects/backlog/' . $file . '" hx-target="#flash" ' . $extra . '>' . csrf_field() . '<input type="hidden" name="backlog_item" value="' . $id . '">' . $inner . '</form>';
 $steps = ['draft' => 'Write the artifacts', 'awaiting_approval' => 'Approval', 'approved' => 'Approved', 'in_build' => 'Build', 'done' => 'Done']; $at = array_search($b['state'], array_keys($steps), true); ?>
-<?= view('shared/header.php', ['id' => 'backlog-item-view', 'title' => $b['number'] . ' ' . $b['title'], 'crumbs' => [['Home', '/'], ['Backlog', '/projects/backlog/'], [$b['number'], null]], 'back' => back_link() ?? ['/projects/backlog/', 'Backlog'],
+<?= view('shared/header.php', ['id' => 'backlog-item-view', 'title' => $b['number'] . ' ' . $b['title'], 'crumbs' => $canList ? [['Home', '/'], ['Backlog', '/projects/backlog/'], [$b['number'], null]] : [['Home', '/'], [$b['ticket_number'], '/tickets/' . (int) $b['ticket_id']], [$b['number'], null]],
+    'back' => back_link() ?? ($canList ? ['/projects/backlog/', 'Backlog'] : ['/tickets/' . (int) $b['ticket_id'], 'the ticket']),
     'action' => $may['edit'] ? hx_link(with_back('/projects/backlog/' . $id . '/edit', $here), '<i class="feather-edit-2 me-1"></i>Edit', 'btn btn-light btn-touch', 'id="backlog-item-edit-btn"') : '']) ?>
 <div class="main-content" id="backlog-item-view-content">
     <?= view('shared/notice.php', ['notice' => $notice]) ?>

@@ -17,11 +17,9 @@ $moves = ticket_allowed_moves($pdo, $id);
 $requester = requester_summary($pdo, $facts['requester_id']) ?? ['requester_id' => $facts['requester_id'], 'kind' => $facts['requester_kind'], 'display_name' => $facts['requester_name'], 'organization_id' => null, 'organization_name' => null, 'email' => null, 'phone' => null, 'notes' => null, 'support_tier' => null, 'last_tickets' => []];
 $history = ticket_history($pdo, $id);
 $source = ticket_source($pdo, $id);
-$backlogItems = [];                                                                        // db/022: the backlog items that came out of this ticket
-if (has_right('projects.read')) {
-    require_once dirname(__DIR__, 2) . '/app/features/projects/queries.php';
-    $backlogItems = find_ticket_backlog_items($pdo, $id);
-}
+// db/022: the backlog items that came out of this ticket
+require_once dirname(__DIR__, 2) . '/app/features/projects/queries.php';                 // whoever sees the ticket sees what became of it (its requester too)
+$backlogItems = find_ticket_backlog_items($pdo, $id);
 log_activity($pdo, 'screen.view', null, null, ['screen' => 'ticket-view', 'ticket_id' => $id, 'queue_id' => $facts['queue_id'], 'after' => ['ticket_id' => $id]]);
 $pdo->prepare('UPDATE notifications SET read_at = now() WHERE member_id = :m AND ticket_id = :t AND read_at IS NULL')->execute(['m' => (int) current_member_id(), 't' => $id]);   // slice 7: opening the ticket reads its notices
 if (wants_json()) {

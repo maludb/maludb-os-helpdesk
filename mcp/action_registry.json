@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-24T13:43:25+00:00",
+    "generated_at": "2026-12-24T14:06:49+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -493,7 +493,7 @@
             "screen": "backlog-item-view",
             "url": "/projects/backlog/{id}",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided",
+            "when": "one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided (also open, read only, to anyone who may see that ticket)",
             "params": [],
             "built": true,
             "stub": false
