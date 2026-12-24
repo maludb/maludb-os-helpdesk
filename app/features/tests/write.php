@@ -158,6 +158,12 @@ function save_business_process(PDO $pdo, ?int $id, string $name, ?int $parentId,
     }
 }
 
+/** What the process is, in words (db/025), or null to clear it. */
+function describe_business_process(PDO $pdo, int $id, ?string $description): void
+{
+    $pdo->prepare('UPDATE business_processes SET description = :d, updated_at = now() WHERE id = :id')->execute(['d' => $description, 'id' => $id]);
+}
+
 /** Out of the list: nothing new can choose it; the test cases and tickets that name it keep it. Everything under it goes with it. */
 function archive_business_process(PDO $pdo, int $id): int
 {

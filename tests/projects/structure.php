@@ -132,8 +132,8 @@ $pj = array_values(array_filter($d['projects'], static fn (array $p): bool => $p
 $tree = array_column($pj['modules'], null, 'module_id')[$mi]['business_processes'];
 ok(array_column($tree, 'business_process_id') === [$inv, $cls, $addC, $delC, $editC, $items, $vend, $po] && array_column($tree, 'depth') === [0, 1, 2, 2, 2, 1, 1, 1], 'the tree in reading order with its depths: 0, 1, 2, 2, 2, 1, 1, 1');
 $r = page($lena, '/projects/structure/');
-ok(preg_match('/id="structure-process-' . $inv . '" data-depth="0".*id="structure-process-' . $cls . '" data-depth="1".*id="structure-process-' . $addC . '" data-depth="2".*id="structure-process-' . $po . '" data-depth="1"/s', $r['body']) === 1
-    && str_contains($r['body'], 'id="structure-process-' . $addC . '-child-form"'), 'the screen nests them, and a process can be added under the deepest one');
+ok(preg_match('/<details class="tree-node" id="structure-process-' . $inv . '" data-tree-key="bp' . $inv . '">.*<div class="tree-children">.*<details class="tree-node" id="structure-process-' . $cls . '".*<div class="tree-children">.*id="structure-process-' . $addC . '".*id="structure-process-' . $po . '"/s', $r['body']) === 1
+    && str_contains($r['body'], 'id="structure-process-' . $addC . '-child-form"'), 'the screen nests them as nodes that open and close, and a process can be added under the deepest one');
 [$c, $b] = act($priya, '/tickets/save.php', ['subject' => 'SMOKE cannot add an item class', 'body' => 'x', 'business_process' => $addC]);
 $kc = (int) $b['record_id'];
 [$c, $d] = screen($marco, '/tickets/' . $kc);
@@ -168,4 +168,57 @@ ok($c === 200 && (int) one('SELECT count(*) FROM business_processes WHERE id IN 
     && json_decode((string) activity('business_process.archive', $since)[0]['after'], true)['archived'] === 4, 'archiving "Maintain Item Class" takes its three with it and leaves its siblings');
 [$c, $d] = screen($marco, '/tickets/' . $kc);
 ok(($d['ticket']['business_process']['name'] ?? '') === 'Maintain Ingredient Inventory › Maintain Item Class › Add Item Class', 'the ticket that names an archived process keeps it');
+echo "6. the dashboard of a business process (db/025)\n";
+ok(str_contains(page($lena, '/projects/structure/')['body'], 'href="/projects/processes/' . $inv . '?'), 'in the tree a process\'s name opens its dashboard');
+ok(page($priya, '/projects/processes/' . $inv)['code'] === 403 && page($lena, '/projects/processes/999999')['code'] === 404, 'a requester may not open it: 403; one that is not there: 404');
+$since = last_activity_id();
+[$c, $b] = act($lena, '/settings/processes/save.php', ['business_process' => $inv, 'description' => "  Everything that keeps ingredients on the shelf.\r\nOwned by the cellar lead. "]);
+ok($c === 200 && $bp($inv)['description'] === "Everything that keeps ingredients on the shelf.\nOwned by the cellar lead." && $bp($inv)['name'] === 'Maintain Ingredient Inventory'
+    && array_key_exists('description', json_decode((string) activity('business_process.save', $since)[0]['after'], true)), 'business_process_save writes the description (tidied) and leaves the name; logged');
+[$c, $b] = act($lena, '/settings/processes/save.php', ['business_process' => $inv, 'description' => str_repeat('x', 4001)]);
+ok($c === 422 && isset(fields($b)['description']), 'over 4,000 characters: 422');
+[$c, $b] = act($marco, '/settings/processes/save.php', ['business_process' => $inv, 'description' => 'mine']);
+ok($c === 403, 'support may not describe a process: 403');
+[$c, $b] = act($lena, '/projects/sprints/save.php', ['name' => 'SMOKE process sprint', 'state' => 'planned']);
+$sp = (int) ($b['record_id'] ?? 0);
+[$c, $b] = act($marco, '/projects/backlog/save.php', ['title' => 'SMOKE reorder point on items', 'business_process' => $items, 'sprint' => $sp]);
+$i1 = (int) ($b['record_id'] ?? 0);
+ok($c === 200 && (int) one('SELECT business_process_id FROM backlog_items WHERE id = :id', ['id' => $i1]) === $items, 'a backlog item names the business process it changes');
+[$c, $b] = act($marco, '/projects/backlog/save.php', ['title' => 'SMOKE item class cannot be added', 'ticket' => $kc]);
+$i2 = (int) ($b['record_id'] ?? 0);
+[$c, $d] = screen($marco, '/projects/backlog/' . $i2);
+ok(one('SELECT business_process_id FROM backlog_items WHERE id = :id', ['id' => $i2]) === null && ($d['backlog_item']['business_process']['business_process_id'] ?? 0) === $addC && $d['backlog_item']['business_process']['from_ticket'] === true,
+    'an item with no process of its own counts for its ticket\'s process');
+[$c, $b] = act($marco, '/projects/backlog/save.php', ['title' => 'SMOKE x', 'business_process' => 999999]);
+ok($c === 422 && isset(fields($b)['business_process']), 'a process that is not there: 422');
+[$c, $d] = screen($colin, '/projects/processes/' . $inv);
+ok($c === 200 && str_starts_with((string) $d['business_process']['description'], 'Everything that keeps') && $d['above'] === [] && ($d['project']['project_id'] ?? 0) === $p1 && $d['can_manage'] === false,
+    'as JSON: the description, its project, nothing above it; a collaborator cannot manage');
+ok(in_array($items, array_column($d['under'], 'business_process_id'), true) && !in_array($cls, array_column($d['under'], 'business_process_id'), true), 'the processes under it, without the archived one');
+ok(!in_array($kc, array_column($d['tickets'], 'ticket_id'), true) && $d['ticket_counts']['hidden'] >= 1, 'a ticket the collaborator may not see is not listed; it is counted as hidden');
+[$c, $dl] = screen($lena, '/projects/processes/' . $inv);
+$tk = array_column($dl['tickets'], null, 'ticket_id');
+ok(isset($tk[$kc]) && $tk[$kc]['business_process_id'] === $addC && $dl['ticket_counts']['seen'] >= 1, 'for a lead its tickets include the one filed two levels under it (in an archived process)');
+ok(array_column($d['backlog_items'], 'backlog_item_id') === [$i2, $i1], 'its backlog items: the one that names a process under it and the one whose ticket does');
+ok(count($d['sprints']) === 1 && $d['sprints'][0]['sprint_id'] === $sp && count($d['sprints'][0]['items_here']) === 1 && $d['sprints'][0]['done_here'] === 0, 'the sprints that updated it: the one sprint, with its one item for this process');
+$what = implode(' | ', array_column($dl['history'], 'what'));
+ok(str_contains($what, 'Description written') && str_contains($what, 'Added') && str_contains($what, 'filed: SMOKE cannot add an item class') && str_contains($what, 'added: SMOKE reorder point on items (in SMOKE process sprint)') && str_contains($what, 'Archived'),
+    'its history: added, described, the ticket filed, the backlog item added in its sprint, the branch archived');
+ok(array_column($dl['history'], 'at') === (static function (array $a): array { rsort($a); return $a; })(array_column($dl['history'], 'at')), 'newest first');
+[$c, $d] = screen($lena, '/projects/processes/' . $inv);
+ok(in_array($tc, array_column($d['test_cases'], 'test_case_id'), true) && $d['can_manage'] === true, 'a lead sees its test cases too, and may manage');
+[$c, $d] = screen($colin, '/projects/processes/' . $items);
+ok(array_column($d['above'], 'business_process_id') === [$inv] && array_column($d['backlog_items'], 'backlog_item_id') === [$i1] && count($d['sprints']) === 1 && $d['tickets'] === [], 'a process under it: the one above, its own item and sprint, none of its sibling\'s tickets');
+[$c, $d] = screen($colin, '/projects/processes/' . $vend);
+ok($d['backlog_items'] === [] && $d['sprints'] === [] && $d['tickets'] === [], 'a sibling with nothing: no tickets, items or sprints');
+$r = page($lena, '/projects/processes/' . $inv);
+ok($r['code'] === 200 && str_contains($r['body'], 'id="business-process-description-words"') && str_contains($r['body'], 'id="business-process-ticket-' . $kc . '"') && str_contains($r['body'], 'id="business-process-sprint-' . $sp . '"')
+    && str_contains($r['body'], 'id="business-process-item-' . $i1 . '"') && str_contains($r['body'], 'id="business-process-history-0"') && str_contains($r['body'], 'id="business-process-manage-form"') && str_contains($r['body'], 'id="business-process-describe-form"'),
+    'the screen: description, tickets, sprints, backlog items, history, and — for a lead — rename, move, archive');
+$r = page($colin, '/projects/processes/' . $inv);
+ok($r['code'] === 200 && !str_contains($r['body'], 'id="business-process-ticket-' . $kc . '"') && str_contains($r['body'], 'id="business-process-tickets-hidden"') && !preg_match('/business-process-manage-form|business-process-describe-form|business-process-child-form/', $r['body']), 'a collaborator sees the same with nothing to change');
+$r = page($lena, '/projects/processes/' . $cls);
+ok(str_contains($r['body'], 'id="business-process-archived"') && str_contains($r['body'], 'id="business-process-restore-btn"') && !str_contains($r['body'], 'id="business-process-manage-form"'), 'an archived process says so and offers Restore');
+$r = page($marco, '/tickets/' . $kc);
+ok(str_contains($r['body'], 'href="/projects/processes/' . $addC . '?'), 'a ticket\'s business process links to its dashboard');
 finish();

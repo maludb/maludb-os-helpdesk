@@ -145,6 +145,7 @@ function find_test_cases_page(PDO $pdo, string $q, int $page): array
 // db/024: a process may have processes under it to any depth. `label` is the whole path; `depth` 0 is the top.
 const PROCESS_ORDER = ' ORDER BY (SELECT array_agg(lower(n) ORDER BY o) FROM unnest(business_process_names(bp.id)) WITH ORDINALITY AS u(n, o)), bp.id';
 const PROCESS_SELECT = "SELECT bp.id AS process_id, bp.name, bp.parent_id, pp.name AS parent_name, business_process_path(bp.id) AS label, cardinality(business_process_names(bp.id)) - 1 AS depth, bp.archived_at,
+        bp.description, bp.created_at, bp.updated_at, (SELECT cm.display_name FROM members cm WHERE cm.id = bp.created_by) AS created_by_name,
         bp.module_id, (SELECT pm.name FROM project_modules pm WHERE pm.id = bp.module_id) AS module_name,
         (SELECT count(*) FROM test_cases tc WHERE tc.business_process_id = bp.id) AS test_case_count, (SELECT count(*) FROM tickets t WHERE t.business_process_id = bp.id) AS ticket_count,
         (SELECT count(*) FROM business_processes c WHERE c.parent_id = bp.id AND c.archived_at IS NULL) AS child_count

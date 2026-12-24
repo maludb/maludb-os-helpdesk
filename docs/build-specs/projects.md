@@ -106,3 +106,32 @@ Item Class", "Edit Item Class", "Delete Item Class"), "Maintain Items", "Maintai
 - The Projects screen indents by depth and offers "Add under it" on every process. Proof: section 5 of
   `tests/projects/structure.php` (the owner's example).
 
+
+## 9. The tree that opens and closes, and a dashboard for each business process (2026-12-24, db/025)
+
+The owner: users found `/projects/structure/` hard to use, and there was no place to see one business process whole.
+
+**The tree.** One card; projects, modules and business processes are nodes. A node with something under it is a
+`<details>` — it opens and closes without script. The script in the view remembers what each person left open (their
+browser's local storage, key `hd-project-tree`), offers Open all / Close all, and finds by name (what matches is opened to
+view; the rest is hidden until the box is cleared). Projects and modules start open, processes closed. The forms left the
+rows: a round **+** shows "add under it", a pencil shows rename/archive for a project or a module. A business process's
+name opens its dashboard; rename, move and archive of a process live there.
+
+**The dashboard** — `/projects/processes/{id}` (screen `business-process-view`, `projects.read`). Everything counts the
+process and every process under it:
+
+- where it sits: project › module › the processes above it; the processes under it (add one here);
+- its **description** (`business_processes.description`, up to 4,000 characters; `business_process_save` takes it; `tests.manage`);
+- the **tickets** that name it — as far as the reader may see tickets; the rest are counted as "in queues you do not see";
+- the **test cases** that cover it (`tests.read`);
+- the **backlog items** that change it: an item names a process (`backlog_items.business_process_id`, new on the item's
+  form), or — with none of its own — counts for its ticket's process;
+- the **sprints that updated it**: the sprints those items were planned into, each with its items for this process;
+- its **history**, newest first: added, renamed, moved, described, archived, restored; tickets filed; test cases written
+  and made ready; backlog items added, planned into a sprint, submitted, approved, sent back, dropped.
+
+A ticket, a test case and a backlog item link their business process to its dashboard for those who hold `projects.read`.
+
+Not built: "updated" is read from planning (an item in a sprint), not from what an agent's build changed — that comes with
+running the approved prompt; a ticket list filtered by process; charts on the dashboard.

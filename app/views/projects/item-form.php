@@ -1,4 +1,4 @@
-<?php /** Add or change a backlog item (screens `backlog-item-add`, `backlog-item-edit`). Data: cur, ticket ({ticket_id, number, subject} or null), prefill, sprints, here */
+<?php /** Add or change a backlog item (screens `backlog-item-add`, `backlog-item-edit`). Data: cur, ticket ({ticket_id, number, subject} or null), prefill, sprints, processes (active, tree order), here */
 $id = $cur['backlog_item_id'] ?? null; $screen = $cur === null ? 'backlog-item-add' : 'backlog-item-edit'; $v = static fn (string $k) => $cur[$k] ?? $prefill[$k]; ?>
 <?= view('shared/header.php', ['id' => $screen, 'title' => $cur === null ? 'New backlog item' : 'Change ' . $cur['number'], 'crumbs' => [['Home', '/'], ['Backlog', '/projects/backlog/'], $cur === null ? ['New', null] : [$cur['number'], '/projects/backlog/' . (int) $id]],
     'back' => back_link() ?? ($cur === null ? ['/projects/backlog/', 'Backlog'] : ['/projects/backlog/' . (int) $id, 'the backlog item'])]) ?>
@@ -21,6 +21,9 @@ $id = $cur['backlog_item_id'] ?? null; $screen = $cur === null ? 'backlog-item-a
                 </div>
                 <label class="form-label fs-12 text-muted" for="backlog-item-form-field-sprint">Sprint</label>
                 <select name="sprint" id="backlog-item-form-field-sprint" class="form-select btn-touch"><option value="">No sprint yet</option><?php foreach ($sprints as $s): ?><option value="<?= (int) $s['sprint_id'] ?>" <?= $v('sprint_id') === $s['sprint_id'] ? 'selected' : '' ?>><?= e($s['name']) ?><?= $s['state'] === 'active' ? ' (active)' : '' ?></option><?php endforeach; ?></select>
+                <label class="form-label fs-12 text-muted mt-3" for="backlog-item-form-field-process">Business process it changes</label>
+                <?php $bpNow = $v('business_process_id'); ?>
+                <select name="business_process" id="backlog-item-form-field-process" class="form-select btn-touch"><option value=""><?= $ticket !== null ? "The ticket's process" : 'None' ?></option><?php foreach ($processes as $p): ?><option value="<?= (int) $p['process_id'] ?>" <?= $bpNow === $p['process_id'] ? 'selected' : '' ?>><?= e($p['label']) ?></option><?php endforeach; ?><?php if ($cur !== null && $bpNow !== null && !in_array($bpNow, array_column($processes, 'process_id'), true)): ?><option value="<?= (int) $bpNow ?>" selected><?= e((string) $cur['business_process']) ?> (archived)</option><?php endif; ?></select>
             </div></div></div>
         </div>
         <button type="submit" class="btn btn-primary btn-touch w-100 mb-2" id="backlog-item-form-save-btn"><?= $cur === null ? 'Save the item and add its artifacts' : 'Save' ?></button>

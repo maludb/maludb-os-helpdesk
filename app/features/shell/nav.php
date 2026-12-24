@@ -163,7 +163,7 @@ function back_link(): ?array
             }
         }
     }
-    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item'] as $dir => $label) {
+    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item', 'projects/processes' => 'the business process'] as $dir => $label) {
         if (preg_match('#^/' . $dir . '/\d+$#', $path)) {
             return [$back, $label];
         }

@@ -19,7 +19,7 @@ function present_test_step(array $s): array
 
 function present_business_process(array $p): array
 {
-    return ['business_process_id' => $p['process_id'], 'name' => $p['name'], 'label' => $p['label'], 'parent_id' => $p['parent_id'], 'depth' => $p['depth'], 'module' => $p['module_id'] === null ? null : ['module_id' => $p['module_id'], 'name' => $p['module_name']], 'archived' => $p['archived_at'] !== null,
+    return ['business_process_id' => $p['process_id'], 'name' => $p['name'], 'label' => $p['label'], 'description' => $p['description'], 'parent_id' => $p['parent_id'], 'depth' => $p['depth'], 'module' => $p['module_id'] === null ? null : ['module_id' => $p['module_id'], 'name' => $p['module_name']], 'archived' => $p['archived_at'] !== null,
             'test_cases' => $p['test_case_count'], 'tickets' => $p['ticket_count']];
 }
 

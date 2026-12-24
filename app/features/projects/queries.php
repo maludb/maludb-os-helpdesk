@@ -17,6 +17,7 @@ const DECISION_WORDS = ['submitted' => 'submitted it for approval', 'approved' =
 const BACKLOG_ITEM_SELECT = "SELECT b.id AS backlog_item_id, b.number, b.title, b.description, b.kind, b.priority, b.state, b.ticket_id, k.number AS ticket_number, k.subject AS ticket_subject,
         b.sprint_id, s.name AS sprint_name, s.state AS sprint_state, b.owner_member_id, om.display_name AS owner_name, b.submitted_at, b.submitted_by, sm.display_name AS submitted_by_name,
         b.approved_at, b.approved_by, am.display_name AS approved_by_name, b.created_at, b.updated_at,
+        b.business_process_id, COALESCE(b.business_process_id, k.business_process_id) AS process_id, business_process_path(COALESCE(b.business_process_id, k.business_process_id)) AS business_process,
         (SELECT count(*) FROM backlog_artifacts a WHERE a.backlog_item_id = b.id) AS artifact_count,
         EXISTS (SELECT 1 FROM backlog_artifacts a WHERE a.backlog_item_id = b.id AND a.kind = 'build_prompt') AS has_prompt
    FROM backlog_items b LEFT JOIN tickets k ON k.id = b.ticket_id LEFT JOIN sprints s ON s.id = b.sprint_id LEFT JOIN members om ON om.id = b.owner_member_id
@@ -24,7 +25,7 @@ const BACKLOG_ITEM_SELECT = "SELECT b.id AS backlog_item_id, b.number, b.title, 
 
 function backlog_item_cast(array $b): array
 {
-    foreach (['backlog_item_id', 'ticket_id', 'sprint_id', 'owner_member_id', 'submitted_by', 'approved_by', 'artifact_count'] as $k) {
+    foreach (['backlog_item_id', 'ticket_id', 'sprint_id', 'owner_member_id', 'submitted_by', 'approved_by', 'artifact_count', 'business_process_id', 'process_id'] as $k) {
         $b[$k] = $b[$k] === null ? null : (int) $b[$k];
     }
     $b['has_prompt'] = (bool) $b['has_prompt'];

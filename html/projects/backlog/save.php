@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * Actions `backlog_item_create` / `backlog_item_update` (by the presence of `backlog_item`; logs `backlog_item.create` / `backlog_item.update`, before/after of the changed fields; projects.write).
- * title, description, kind (story | defect | task), priority, sprint, and — on create — ticket (the ticket it comes from; it is put on the backlog). A field left out stays.
+ * title, description, kind (story | defect | task), priority, sprint, business_process (the process it changes — db/025; empty leaves the ticket's process to count), and — on create — ticket (the ticket it comes from; it is put on the backlog). A field left out stays.
  * The title, the description and the kind change only while the item is a draft; the priority and the sprint until it is done or dropped.
  */
 require_once dirname(__DIR__, 3) . '/app/features/projects/handler.php';
@@ -31,6 +31,7 @@ if (!isset(PRIORITY_COLORS[$priority])) {
     $errors['priority'] = 'The priority is low, normal, high or urgent.';
 }
 $sprint = hd_ref($pdo, req_has('sprint') ? 'sprint' : 'sprint_id', $cur['sprint_id'] ?? null, 'SELECT 1 FROM sprints WHERE id = :id' . ($cur === null ? " AND state <> 'closed'" : " AND (state <> 'closed' OR id = " . (int) ($cur['sprint_id'] ?? 0) . ')'), 'sprint', $errors);
+$process = hd_ref($pdo, 'business_process', $cur['business_process_id'] ?? null, 'SELECT 1 FROM business_processes WHERE id = :id AND (archived_at IS NULL OR id = ' . (int) ($cur['business_process_id'] ?? 0) . ')', 'business process', $errors);
 $ticket = null;
 if ($cur === null && ($ticket = request_integer('ticket')) !== null && !can_see_ticket($ticket)) {
     $errors['ticket'] = 'That ticket is not here.';
@@ -46,8 +47,8 @@ if ($cur !== null) {
 if ($errors !== []) {
     hd_refuse_fields($errors);
 }
-$f = ['title' => $title, 'description' => $description, 'kind' => $kind, 'priority' => $priority, 'sprint_id' => $sprint, 'ticket_id' => $ticket];
-$loggable = static fn (array $b): array => ['title' => $b['title'], 'has_description' => $b['description'] !== null, 'kind' => $b['kind'], 'priority' => $b['priority'], 'sprint_id' => $b['sprint_id']];
+$f = ['title' => $title, 'description' => $description, 'kind' => $kind, 'priority' => $priority, 'sprint_id' => $sprint, 'business_process_id' => $process, 'ticket_id' => $ticket];
+$loggable = static fn (array $b): array => ['title' => $b['title'], 'has_description' => $b['description'] !== null, 'kind' => $b['kind'], 'priority' => $b['priority'], 'sprint_id' => $b['sprint_id'], 'business_process_id' => $b['business_process_id']];
 $new = hd_guard($pdo, static function () use ($pdo, $me, $id, $cur, $f, $loggable): array {
     $pdo->beginTransaction();
     if ($cur !== null && $cur['state'] !== 'draft' && lock_backlog_item($pdo, $id) !== $cur['state']) {

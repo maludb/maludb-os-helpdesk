@@ -269,7 +269,7 @@ Actions (base `/settings/processes/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (the process it is under, at any depth, or empty for the top), module (the module of a project a top-level process belongs to, or empty) | restore prior | | other | `business_process.save` | lead |
+| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, description (what the process is, up to 4,000 characters; empty clears it), parent (the process it is under, at any depth, or empty for the top), module (the module of a project a top-level process belongs to, or empty) | restore prior | | other | `business_process.save` | lead |
 | `business_process_archive` | `archive.php` | **business_process**, restore (yes puts it back in the list) | restore | ✔ | other | `business_process.archive` | lead |
 
 
@@ -290,7 +290,8 @@ Screens:
 | `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided (also open, read only, to anyone who may see that ticket) |
 | `backlog-item-add` | `/projects/backlog/new` | to create a backlog item, from a ticket or on its own (params: `ticket`, `sprint`) |
 | `backlog-item-edit` | `/projects/backlog/{id}/edit` | to change a draft backlog item's title, description, kind, priority and sprint |
-| `project-structure` | `/projects/structure/` | the projects, their modules and the business processes of each module as a tree; a lead adds, renames and archives them (params: `archived`) |
+| `project-structure` | `/projects/structure/` | the projects, their modules and the business processes of each module as a tree that opens and closes; a lead adds, renames and archives projects and modules; a process's name opens its dashboard (params: `archived`) |
+| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
 | `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |
 | `project-approvals` | `/projects/approvals` | the build prompts waiting for approval, and what was approved or sent back lately |
 
@@ -298,8 +299,8 @@ Actions (base `/projects/backlog/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `backlog_item_create` | `save.php` | **title**, description, kind (story or defect or task), priority (low or normal or high or urgent), sprint, ticket (the ticket it comes from) | backlog_item_drop | | | `backlog_item.create` | work |
-| `backlog_item_update` | `save.php` | **backlog_item**, title, description, kind, priority, sprint (empty takes it out of its sprint) | restore prior | | | `backlog_item.update` | work |
+| `backlog_item_create` | `save.php` | **title**, description, kind (story or defect or task), priority (low or normal or high or urgent), sprint, business_process (the process it changes; without it the ticket's process counts), ticket (the ticket it comes from) | backlog_item_drop | | | `backlog_item.create` | work |
+| `backlog_item_update` | `save.php` | **backlog_item**, title, description, kind, priority, sprint (empty takes it out of its sprint), business_process (empty leaves the ticket's process to count) | restore prior | | | `backlog_item.update` | work |
 | `backlog_artifact_save` | `artifact.php` | **backlog_item**, artifact (to change an existing one; empty adds one), **kind** (story or acceptance or design or test_plan or build_prompt or other), title, **body** (the text) | restore prior | | | `backlog_item.artifact_save` | work |
 | `backlog_artifact_remove` | `artifact-remove.php` | **backlog_item**, **artifact** | — | ✔ | | `backlog_item.artifact_remove` | work |
 | `backlog_item_submit` | `submit.php` | **backlog_item**, note (for the approver) | backlog_item_send_back | | | `backlog_item.submit` | work |

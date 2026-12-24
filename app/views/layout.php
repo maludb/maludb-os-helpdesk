@@ -51,7 +51,7 @@ $navlink = function (string $id, string $url, string $icon, string $label) use (
     <link rel="stylesheet" type="text/css" href="/assets/vendors/css/vendors.min.css" />
     <link rel="stylesheet" type="text/css" href="/assets/vendors/css/select2.min.css" />
     <link rel="stylesheet" type="text/css" href="/assets/css/theme.min.css" />
-    <link rel="stylesheet" type="text/css" href="/assets/css/app-overrides.css?v=20261223b" />
+    <link rel="stylesheet" type="text/css" href="/assets/css/app-overrides.css?v=20261224" />
 </head>
 <body>
     <!--! [Start] Navigation (the sidebar on a desktop; "More" on a phone) !-->

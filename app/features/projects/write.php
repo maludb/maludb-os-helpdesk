@@ -22,9 +22,9 @@ function lock_backlog_item(PDO $pdo, int $id): string
 /** Create (id null) or change a backlog item. $f: title, description, kind, priority, ticket_id, sprint_id. A new item from a ticket puts that ticket on the backlog (db/021). */
 function save_backlog_item(PDO $pdo, ?int $id, array $f, int $by): int
 {
-    $args = ['title' => $f['title'], 'd' => $f['description'], 'kind' => $f['kind'], 'p' => $f['priority'], 's' => $f['sprint_id']];
+    $args = ['title' => $f['title'], 'd' => $f['description'], 'kind' => $f['kind'], 'p' => $f['priority'], 's' => $f['sprint_id'], 'bp' => $f['business_process_id'] ?? null];
     if ($id === null) {
-        $st = $pdo->prepare('INSERT INTO backlog_items (title, description, kind, priority, sprint_id, ticket_id, owner_member_id, created_by) VALUES (:title, :d, :kind, :p, :s, :t, :by, :by2) RETURNING id');
+        $st = $pdo->prepare('INSERT INTO backlog_items (title, description, kind, priority, sprint_id, business_process_id, ticket_id, owner_member_id, created_by) VALUES (:title, :d, :kind, :p, :s, :bp, :t, :by, :by2) RETURNING id');
         $st->execute($args + ['t' => $f['ticket_id'], 'by' => $by, 'by2' => $by]);
         $id = (int) $st->fetchColumn();
         if ($f['ticket_id'] !== null) {
@@ -32,7 +32,7 @@ function save_backlog_item(PDO $pdo, ?int $id, array $f, int $by): int
         }
         return $id;
     }
-    $pdo->prepare('UPDATE backlog_items SET title = :title, description = :d, kind = :kind, priority = :p, sprint_id = :s, updated_at = now() WHERE id = :id')->execute($args + ['id' => $id]);
+    $pdo->prepare('UPDATE backlog_items SET title = :title, description = :d, kind = :kind, priority = :p, sprint_id = :s, business_process_id = :bp, updated_at = now() WHERE id = :id')->execute($args + ['id' => $id]);
     return $id;
 }
 

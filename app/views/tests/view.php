@@ -12,7 +12,7 @@ $post = static fn (string $file, string $inner, string $extra = ''): string => '
                 <dl class="row mb-0 fs-12">
                     <dt class="col-5 text-muted">Module</dt><dd class="col-7" id="test-case-module"><?= $t['app_name'] !== null ? e($t['app_name']) : '—' ?></dd>
                     <dt class="col-5 text-muted">Screen</dt><dd class="col-7 text-break" id="test-case-screen"><?= $t['source_url'] !== null ? '<a href="' . e($t['source_url']) . '" id="test-case-screen-link">' . e($t['source_title'] ?? $t['source_path']) . '</a>' : '—' ?></dd>
-                    <dt class="col-5 text-muted">Business process</dt><dd class="col-7" id="test-case-process"><?= $t['business_process'] !== null ? e($t['business_process']) : '—' ?></dd>
+                    <dt class="col-5 text-muted">Business process</dt><dd class="col-7" id="test-case-process"><?= $t['business_process'] !== null ? (has_right('projects.read') ? hx_link(with_back('/projects/processes/' . (int) $t['business_process_id'], here_url()), e($t['business_process'])) : e($t['business_process'])) : '—' ?></dd>
                     <dt class="col-5 text-muted">Owner</dt><dd class="col-7" id="test-case-owner"><?= $t['owner_name'] !== null ? e($t['owner_name']) : '—' ?></dd>
                     <dt class="col-5 text-muted">Changed</dt><dd class="col-7"><?= e(format_ts($t['updated_at'], $tz, 'M j, Y g:i A')) ?></dd>
                 </dl>

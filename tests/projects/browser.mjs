@@ -84,19 +84,58 @@ ok((await phone.textContent('#backlog-item-sprint')).trim() === 'SMOKE browser s
 await phone.goto(B + '/projects/structure/');
 await phone.fill('#project-add-field-name', 'SMOKE browser project');
 await Promise.all([phone.waitForURL(/notice=saved/), phone.click('#project-add-btn')]);
-const proj = phone.locator('[id^=project-]:has(> .card-header:has-text("SMOKE browser project"))').first();
-ok(await proj.count() === 1, 'the lead adds a project');
+const nodeOf = (name) => phone.locator(`details.tree-node:has(> summary .tree-name:text-is("${name}"))`).first();
+const proj = nodeOf('SMOKE browser project');
+ok(await proj.count() === 1, 'the lead adds a project: a node of the tree');
+await proj.locator('> summary [data-tree-reveal$="-module-form"]').click();
 await proj.locator('input[placeholder^="A module"]').fill('SMOKE browser module');
 await proj.locator('button:has-text("Add module")').click();
-await phone.waitForSelector('[id^=project-module-] span:has-text("SMOKE browser module")');
-const mod = phone.locator('[id^=project-module-]:has(> div > span:has-text("SMOKE browser module"))').first();
-ok(await mod.count() === 1 && (await mod.textContent()).includes('No business processes yet.'), 'then a module under it');
+await phone.waitForSelector('.tree-name:text-is("SMOKE browser module")');
+const mod = nodeOf('SMOKE browser module');
+ok(await mod.count() === 1 && (await mod.textContent()).includes('No business processes yet.'), 'the + on the project shows the form: a module under it');
+await mod.locator('> summary [data-tree-reveal$="-process-form"]').click();
 await mod.locator('input[placeholder^="A business process"]').fill('SMOKE browser process');
 await mod.locator('button:has-text("Add business process")').click();
-await phone.waitForSelector('[id^=structure-process-] span:has-text("SMOKE browser process")');
-const mod2 = phone.locator('[id^=project-module-]:has(> div > span:has-text("SMOKE browser module"))').first();
-ok((await mod2.textContent()).includes('SMOKE browser process') && await fits(phone), 'then a business process under the module — all inside the phone\'s screen');
+await phone.waitForSelector('.tree-name:text-is("SMOKE browser process")');
+ok(await phone.locator('.tree-name:text-is("SMOKE browser process")').isVisible() && await fits(phone), 'the + on the module: a business process under it — all inside the phone\'s screen');
+// the tree opens and closes, and remembers
+await nodeOf('SMOKE browser module').locator('> summary .tree-chevron').click();
+ok(!(await phone.locator('.tree-name:text-is("SMOKE browser process")').isVisible()), 'closing the module hides its processes');
+await phone.reload();
+ok(!(await phone.locator('.tree-name:text-is("SMOKE browser process")').isVisible()) && await phone.locator('.tree-name:text-is("SMOKE browser module")').isVisible(), 'and it is still closed after the page is loaded again');
+await phone.click('#project-structure-close-all');
+ok(!(await phone.locator('.tree-name:text-is("SMOKE browser module")').isVisible()), 'Close all leaves only the projects');
+await phone.click('#project-structure-open-all');
+ok(await phone.locator('.tree-name:text-is("SMOKE browser process")').isVisible(), 'Open all shows everything');
+await phone.click('#project-structure-close-all');
+await phone.fill('#project-structure-find', 'browser proc');
+ok(await phone.locator('.tree-name:text-is("SMOKE browser process")').isVisible() && await phone.locator('#project-structure-tree > .tree-node:visible').count() === 1, 'Find opens the way to what matches and hides the other projects');
+await phone.fill('#project-structure-find', 'zzz no such');
+ok(await phone.locator('#project-structure-none').isVisible(), 'and says so when nothing matches');
+await phone.fill('#project-structure-find', '');
+await phone.click('#project-structure-open-all');
 await shot(phone, 'structure-375');
+// ---- the dashboard of the business process
+await Promise.all([phone.waitForURL(/\/projects\/processes\/\d+/), phone.click('.tree-name:text-is("SMOKE browser process")')]);
+await phone.waitForSelector('#business-process-name');
+ok((await phone.textContent('#business-process-name')).trim() === 'SMOKE browser process' && (await phone.textContent('#business-process-path')).includes('SMOKE browser module') && await phone.locator('#business-process-description-empty').count() === 1,
+    'a process\'s name opens its dashboard: its project and module, and no description yet');
+await phone.fill('#business-process-field-description', 'How the cellar keeps what it needs.');
+await Promise.all([phone.waitForURL(/notice=saved/), phone.click('#business-process-describe-btn')]);
+await phone.waitForSelector('#business-process-description-words');
+ok((await phone.textContent('#business-process-description-words')).includes('How the cellar keeps') && (await phone.textContent('#business-process-history')).includes('Description written'), 'the lead writes its description; the history says so');
+await phone.fill('#business-process-child-field-name', 'SMOKE browser step');
+await phone.click('#business-process-child-add-btn');
+await phone.waitForSelector('[id^=business-process-child-]:has-text("SMOKE browser step")');
+ok(await fits(phone), 'a process is added under it from the dashboard — all inside the phone\'s screen');
+await shot(phone, 'process-375');
+const wide = await browser.newPage({ viewport: { width: 1280, height: 900 } }); await wide.goto(handoff(28)); await wide.goto(phone.url().split('?')[0]);
+ok(await wide.locator('#business-process-tiles .card').count() === 4 && await wide.locator('#business-process-history').isVisible(), 'at 1280: four tiles and the history beside the tickets');
+await shot(wide, 'process-1280');
+await wide.goto(B + '/projects/structure/'); await wide.click('#project-structure-open-all');
+ok(await wide.locator('.tree-name:text-is("SMOKE browser step")').isVisible(), 'back in the tree the new step sits under its process');
+await shot(wide, 'structure-1280');
+await wide.close();
 await phone.close();
 
 // ---- a requester has no Projects

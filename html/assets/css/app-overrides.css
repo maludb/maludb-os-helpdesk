@@ -268,3 +268,24 @@ html.app-skin-dark #record-picker .record-picker-search { background: #0f172a; }
 .header-return-strip { display: block; padding: 10px 16px; background: var(--bs-primary); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header-return-strip:hover, .header-return-strip:focus { color: #fff; }
 @media (max-width: 767.98px) { .nxl-header .header-right .nxl-head-link.header-return { padding-left: 10px; padding-right: 10px; } }
+
+/* The projects tree (2026-12-24): projects, modules and business processes as nodes that open and close. A node with
+   something under it is a <details>; its summary is the row. The chevron turns when it is open; a leaf keeps the space. */
+.tree .tree-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .35rem .4rem; border-radius: .375rem; min-height: 40px; }
+.tree summary.tree-row { cursor: pointer; }
+.tree .tree-row:hover { background: rgba(var(--bs-primary-rgb, 52, 84, 209), .06); }
+.tree .tree-chevron { transition: transform .12s ease; color: var(--bs-secondary-color, #6c757d); width: 1rem; text-align: center; }
+.tree details[open] > summary > .tree-chevron { transform: rotate(90deg); }
+.tree .tree-chevron-none { visibility: hidden; }
+.tree .tree-name { min-width: 0; overflow-wrap: anywhere; }
+.tree .tree-counts { font-size: 12px; color: var(--bs-secondary-color, #6c757d); margin-left: auto; white-space: nowrap; }
+.tree .tree-actions { display: inline-flex; gap: .25rem; }
+.tree .tree-btn { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.tree .tree-children { margin-left: .9rem; padding-left: .7rem; border-left: 1px solid var(--bs-border-color, #e5e7eb); }
+.tree .tree-form { padding: .4rem 0 .6rem; }
+.tree .tree-form[hidden], .tree .tree-node[hidden] { display: none !important; }
+@media (max-width: 575.98px) {
+    .tree .tree-children { margin-left: .35rem; padding-left: .4rem; }
+    .tree .tree-counts { flex-basis: 100%; margin-left: 1.5rem; order: 5; }
+    .tree .tree-actions { margin-left: auto; }
+}

@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-24T15:34:30+00:00",
+    "generated_at": "2026-12-24T19:58:02+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -523,9 +523,20 @@
             "screen": "project-structure",
             "url": "/projects/structure/",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "the projects, their modules and the business processes of each module as a tree; a lead adds, renames and archives them",
+            "when": "the projects, their modules and the business processes of each module as a tree that opens and closes; a lead adds, renames and archives projects and modules; a process's name opens its dashboard",
             "params": [
                 "archived"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "business-process-view": {
+            "screen": "business-process-view",
+            "url": "/projects/processes/{id}",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
+            "params": [
+                "tickets"
             ],
             "built": true,
             "stub": false
@@ -3510,6 +3521,18 @@
                 },
                 {
                     "name": null,
+                    "note": "description (what the process is"
+                },
+                {
+                    "name": null,
+                    "note": "up to 4"
+                },
+                {
+                    "name": null,
+                    "note": "000 characters; empty clears it)"
+                },
+                {
+                    "name": null,
                     "note": "parent (the process it is under"
                 },
                 {
@@ -3597,6 +3620,12 @@
                     "hint": ""
                 },
                 {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the process it changes; without it the ticket's process counts"
+                },
+                {
                     "name": "ticket",
                     "required": false,
                     "repeated": false,
@@ -3650,6 +3679,12 @@
                     "required": false,
                     "repeated": false,
                     "hint": "empty takes it out of its sprint"
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "empty leaves the ticket's process to count"
                 }
             ],
             "undo": "restore prior",
