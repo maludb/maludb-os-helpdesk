@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-23T23:07:18+00:00",
+    "generated_at": "2026-12-24T12:30:53+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -2300,6 +2300,12 @@
                     "hint": "yes files the body as an internal note"
                 },
                 {
+                    "name": "backlog",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "yes enters it for the project team's backlog: sprint or test"
+                },
+                {
                     "name": "source_app",
                     "required": false,
                     "repeated": false,
@@ -2395,6 +2401,12 @@
                     "required": false,
                     "repeated": false,
                     "hint": ""
+                },
+                {
+                    "name": "backlog",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "yes or no: for the project team's backlog"
                 },
                 {
                     "name": "test_case",

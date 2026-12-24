@@ -25,6 +25,12 @@ for (const width of [1280, 375]) {
   await page.fill('#ticket-form-field-requester-name', 'SMOKE Left Behind'); await page.fill('#ticket-form-field-requester-email', 'left-behind@customer.invalid');
   await page.check('#ticket-form-for-me');
   ok(await vis() === 'false,false,false', `${width}: back to Me: both hidden again`);
+  await page.check('#ticket-form-for-member'); await page.check('#ticket-form-for-backlog');
+  ok(await vis() === 'false,false,false' && await page.isVisible('#ticket-form-for-backlog-hint'), `${width}: Backlog: nothing more to fill in`);
+  { const me = await page.locator('label[for=ticket-form-for-me]').boundingBox(), bl = await page.locator('label[for=ticket-form-for-backlog]').boundingBox(), ot = await page.locator('label[for=ticket-form-for-member]').boundingBox();
+    ok(bl.y >= me.y + me.height && ot.y >= bl.y + bl.height && bl.x + bl.width <= width, `${width}: Backlog sits right below Me, above Someone else here, inside the screen`); }
+  if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/who-backlog-${width}.png` }); }
+  await page.check('#ticket-form-for-me');
   await page.fill('#ticket-form-field-subject', `SMOKE who is it for ${width}`); await page.fill('#ticket-form-field-body', 'For me, after typing a customer.');
   await Promise.all([page.waitForURL(/\/tickets\/\d+/), page.click('#ticket-form button[type=submit]')]);
   const filed = await (await page.request.get(page.url(), { headers: { Accept: 'application/json' } })).json();
@@ -34,7 +40,10 @@ for (const width of [1280, 375]) {
   await page.close();
 }
 const p = await browser.newPage(); await p.goto(handoff(26)); await p.goto(B + '/tickets/new');
-ok(await p.locator('#ticket-form-for-member, #ticket-form-field-requester-email').count() === 0 && await p.isVisible('#ticket-form-for-me'), 'a requester sees Me alone, as before');
+ok(await p.locator('#ticket-form-for-member, #ticket-form-field-requester-email').count() === 0 && await p.isVisible('#ticket-form-for-me') && await p.isVisible('#ticket-form-for-backlog'), 'a requester sees Me and Backlog, no one else');
+await p.check('#ticket-form-for-backlog'); await p.fill('#ticket-form-field-subject', 'SMOKE backlog from the browser'); await p.fill('#ticket-form-field-body', 'For the sprint.');
+await Promise.all([p.waitForURL(/\/tickets\/\d+/), p.click('#ticket-form button[type=submit]')]);
+ok(await p.isVisible('#ticket-head-backlog'), 'filed from the form with Backlog chosen: the ticket shows the Backlog badge');
 ok(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors[0] : ''));
 await browser.close();
 console.log(failed ? `${failed} FAILED (${passed} passed)` : `all ${passed} passed`); process.exit(failed ? 1 : 0);

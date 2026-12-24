@@ -8,6 +8,7 @@ $id = (int) $facts['ticket_id']; $sla = $t['sla_state']; $isNew = $facts['status
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="badge bg-<?= e($t['status_color']) ?>" id="ticket-head-status"><?= e($t['status_label']) ?></span>
             <span class="badge bg-soft-<?= e(PRIORITY_COLORS[$t['priority']]) ?> text-<?= e(PRIORITY_COLORS[$t['priority']]) ?>" id="ticket-head-priority"><?= e($t['priority']) ?></span>
+            <?php if (!empty($facts['backlog'])): ?><span class="badge bg-soft-info text-info" id="ticket-head-backlog" title="Entered for the project team's sprint or test"><i class="feather-layers"></i> Backlog</span><?php endif; ?>
             <?php if ($t['needs_reply']): ?><span class="badge bg-soft-warning text-warning"><i class="feather-corner-up-left"></i> needs reply</span><?php endif; ?>
             <?php if ($internals && ($w = sla_due_words($t['sla_next_due_at'], $sla)) !== ''): ?><span class="badge bg-soft-<?= $sla === 'breached' ? 'danger text-danger' : ($sla === 'at_risk' ? 'warning text-warning' : 'secondary text-secondary') ?>" id="ticket-head-sla"><?= e($w) ?></span><?php endif; ?>
             <span class="fs-12 text-muted" id="ticket-head-queue"><?= e($t['queue_name']) ?> › <?= $t['assignee_name'] ? e($t['assignee_name']) . ($t['assignee_kind'] === 'agent' ? ' <i class="feather-cpu"></i>' : '') : ($internals ? 'nobody' : 'the team') ?></span>

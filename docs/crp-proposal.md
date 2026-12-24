@@ -178,3 +178,12 @@ application, so each schema change is applied before the code that needs it.
 7. **Where pilots run**: does "installed where the pilot runs" mean this server, or a customer's server Help Desk
    cannot see? That decides whether "installed" is typed in or checked.
 8. **Skilliks**: its build stays installed and untouched until you return to it. Say if it should be taken down.
+
+### As built: a ticket for the backlog (db/021, 2026-12-24)
+
+"Who is it for" on the new-ticket form has a fourth choice, **Backlog**, right below "Me": the ticket was entered for the project
+team's sprint or test, not as a request of the person typing. Everyone who can file a ticket sees it. The requester stays the
+person who entered it; the ticket carries `tickets.backlog = true`, shows a "Backlog" badge on its screen, and `backlog` in its
+JSON. `ticket_create` takes `for=backlog` (the form) or `backlog=yes`; `ticket_update` takes `backlog=yes|no`, and the change form
+has a box for it. One flag only — it does not say which of sprint or test. Not built: a Backlog filter or badge in the lists.
+

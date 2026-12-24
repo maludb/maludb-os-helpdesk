@@ -103,5 +103,5 @@ ok(str_contains($conf, 'ProxyPass        /mcp/records  http://127.0.0.1:{{MCP_RE
 $envReq = $m['env']['required'];
 ok(in_array('MCP_RECORDS_PORT', $envReq) && in_array('MCP_ACTIVITY_PORT', $envReq) && in_array('OS_APPLICATION_TOKEN', $envReq) && in_array('ACTION_TOKEN_KEY', $envReq) && in_array('ACTIONS_RELAY_KEY', $envReq), 'the env the servers need is declared required (ports, run-facts token, signing keys)');
 $plan = (string) shell_exec('env -i PATH="$PATH" HOME="$HOME" php /var/www/bin/app_install.php plan /srv/apps/helpdesk --domain subello.com 2>&1');   // a clean environment: the kernel's own, not the scratch one
-ok(!preg_match('/^stop\b/mi', $plan) && preg_match('/^Plan: \d+ steps to do/m', $plan) === 1, "the installer's read-only plan sees no stop");
+ok(!preg_match('/^stop\b/mi', $plan) && preg_match('/^Plan: \d+ steps? to do/m', $plan) === 1, "the installer's read-only plan sees no stop");
 finish();
