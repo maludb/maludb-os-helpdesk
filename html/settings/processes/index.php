@@ -13,4 +13,4 @@ if (wants_json()) {
 }
 render_screen('Business processes', view('processes/page.php', ['rows' => $rows, 'withArchived' => $withArchived, 'here' => here_url(),
     'notice' => hd_notice($_GET['notice'] ?? null, ['saved' => ['success', 'Saved.'], 'archived' => ['success', 'Taken out of the list. What already names it keeps it.'], 'restored' => ['success', 'Back in the list.']])]),
-    ['activeNav' => 'processes', 'screen' => 'business-processes', 'entity' => 'business_process']);
+    ['activeNav' => 'structure', 'screen' => 'business-processes', 'entity' => 'business_process']);

@@ -72,3 +72,22 @@ to those who may see that ticket.
 3. Should every backlog item need an approved prompt, or only those an agent builds? *As built: only submit needs one.*
 4. Which agent builds, and where does its work land (a branch of the application's repository, a pull request)?
 5. Is one approval enough, or two (the business process owner for the "what", a technical lead for the prompt)?
+
+## 7. Projects, modules and business processes (db/023, 2026-12-24)
+
+The owner: "under PROJECTS we need to be able to add and maintain projects, modules, and business processes in that hierarchy."
+
+- **Project** — one implementation ("Cidery go-live"): a name, a description. **Module** — a part of the system inside a
+  project, usually one application: a name and, optionally, the application it is (its catalog key, the same key a ticket
+  carries as its module). **Business process** — db/019's list, now placed in a module (`business_processes.module_id`). A
+  process keeps its one level of parts; a part is in its parent's module and follows it when it moves.
+- One screen, **Projects** (`/projects/structure/`, the first item of the Projects section): the tree, with add, rename and
+  archive at each level. "Business processes" left the Settings menu; its screen `/settings/processes/` still works.
+- Who: `projects.read` sees the tree; `projects.approve` keeps projects and modules; `tests.manage` keeps the business
+  processes (both are lead and admin today).
+- A business process with no module stays valid and is listed as "not in a module" until it is placed. Archiving a module or a
+  project takes it out of the lists; what names it keeps it, and it comes back whole when restored.
+- Not built: a project on a sprint, a backlog item or a ticket; choosing the module of a ticket from this list (a ticket's
+  module is still the application it was reported from); permissions per project.
+- Proof: `tests/projects/structure.php` (39 checks) and the browser proof, in `tests/projects/run.sh`.
+

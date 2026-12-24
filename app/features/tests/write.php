@@ -117,8 +117,19 @@ function retire_test_case(PDO $pdo, int $id, int $by): void
 }
 
 // ---- business processes ------------------------------------------------------------------------------------------------
-/** Add (id null) or change a business process. One level of parents: a process under another cannot have processes under it. */
-function save_business_process(PDO $pdo, ?int $id, string $name, ?int $parentId, int $by): int
+/**
+ * Add (id null) or change a business process. One level of parents: a process under another cannot have processes under it.
+ * $moduleId (db/023): the module of a project it belongs to, or null; a process under another is in its parent's module, and
+ * the processes under this one follow it.
+ */
+function save_business_process(PDO $pdo, ?int $id, string $name, ?int $parentId, ?int $moduleId, int $by): int
+{
+    $id = save_business_process_row($pdo, $id, $name, $parentId, $parentId === null ? $moduleId : (find_business_process($pdo, $parentId)['module_id'] ?? null), $by);
+    $pdo->prepare('UPDATE business_processes c SET module_id = p.module_id, updated_at = now() FROM business_processes p WHERE p.id = :id AND c.parent_id = p.id AND c.module_id IS DISTINCT FROM p.module_id')->execute(['id' => $id]);
+    return $id;
+}
+
+function save_business_process_row(PDO $pdo, ?int $id, string $name, ?int $parentId, ?int $moduleId, int $by): int
 {
     if ($parentId !== null) {
         $p = find_business_process($pdo, $parentId);
@@ -134,11 +145,11 @@ function save_business_process(PDO $pdo, ?int $id, string $name, ?int $parentId,
     }
     try {
         if ($id === null) {
-            $st = $pdo->prepare('INSERT INTO business_processes (name, parent_id, created_by) VALUES (:n, :p, :by) RETURNING id');
-            $st->execute(['n' => $name, 'p' => $parentId, 'by' => $by]);
+            $st = $pdo->prepare('INSERT INTO business_processes (name, parent_id, module_id, created_by) VALUES (:n, :p, :m, :by) RETURNING id');
+            $st->execute(['n' => $name, 'p' => $parentId, 'm' => $moduleId, 'by' => $by]);
             return (int) $st->fetchColumn();
         }
-        $pdo->prepare('UPDATE business_processes SET name = :n, parent_id = :p, updated_at = now() WHERE id = :id')->execute(['n' => $name, 'p' => $parentId, 'id' => $id]);
+        $pdo->prepare('UPDATE business_processes SET name = :n, parent_id = :p, module_id = :m, updated_at = now() WHERE id = :id')->execute(['n' => $name, 'p' => $parentId, 'm' => $moduleId, 'id' => $id]);
         return $id;
     } catch (PDOException $e) {
         if ((string) $e->getCode() === '23505') {

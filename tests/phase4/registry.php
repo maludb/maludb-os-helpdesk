@@ -1,6 +1,6 @@
 <?php
 /**
- * Proof — the application's registration is whole and consistent: the action registry regenerates from the manifest (114 actions, 43 pausing, 77 screens built) with the approval
+ * Proof — the application's registration is whole and consistent: the action registry regenerates from the manifest (118 actions, 43 pausing, 78 screens built) with the approval
  * kinds maludb-os.json declares; every log event an approval policy will match is one the handlers really write; the kernel-side wrapper's resolve block names real tools that
  * answer a plain LIST when given `q` alone; the three agents' grants name real tools, and none can do what it should not; the endpoints, services, skills and job descriptions the
  * manifest lists exist; the deploy units start the two servers; the installer's read-only plan sees no stop.
@@ -17,12 +17,12 @@ copy('bin/build_action_registry.php', "$tmp/bin/build_action_registry.php");
 symlink(realpath('docs'), "$tmp/docs"); symlink(realpath('html'), "$tmp/html");
 shell_exec('php ' . escapeshellarg("$tmp/bin/build_action_registry.php") . ' 2>&1');
 $new = json_decode((string) @file_get_contents("$tmp/mcp/action_registry.json"), true);
-ok(is_array($new) && count($new['actions']) === 114, 'built from docs/helpdesk-action-manifest.md into a scratch copy: ' . count($new['actions'] ?? []) . ' actions');
+ok(is_array($new) && count($new['actions']) === 118, 'built from docs/helpdesk-action-manifest.md into a scratch copy: ' . count($new['actions'] ?? []) . ' actions');
 $strip = function (array $r): array { unset($r['generated_at']); return $r; };
 ok($strip($new) == $strip($reg), 'the committed mcp/action_registry.json is exactly what the builder writes today (bar its timestamp)');
 exec('rm -rf ' . escapeshellarg($tmp));
 ok(str_contains((string) shell_exec('php bin/build_action_registry.php --check 2>&1; echo "exit=$?"'), 'exit=0'), 'bin/build_action_registry.php --check: current');
-ok(count(array_filter($reg['actions'], fn ($a) => $a['built'])) === 114 && count($reg['screens']) === 77 && count(array_filter($reg['screens'], fn ($s) => $s['built'])) === 77, '114 of 114 actions and 77 of 77 screens built');
+ok(count(array_filter($reg['actions'], fn ($a) => $a['built'])) === 118 && count($reg['screens']) === 78 && count(array_filter($reg['screens'], fn ($s) => $s['built'])) === 78, '118 of 118 actions and 78 of 78 screens built');
 $pausing = array_filter($reg['actions'], fn ($a) => $a['approval']);
 ok(count($pausing) === 43, '43 actions carry an approval category for an agent: ' . count($pausing));
 $kinds = array_count_values(array_column($pausing, 'approval'));

@@ -143,13 +143,14 @@ function find_test_cases_page(PDO $pdo, string $q, int $page): array
 
 // ---- business processes ------------------------------------------------------------------------------------------------
 const PROCESS_SELECT = "SELECT bp.id AS process_id, bp.name, bp.parent_id, pp.name AS parent_name, CASE WHEN pp.id IS NULL THEN bp.name ELSE pp.name || ' › ' || bp.name END AS label, bp.archived_at,
+        bp.module_id, (SELECT pm.name FROM project_modules pm WHERE pm.id = bp.module_id) AS module_name,
         (SELECT count(*) FROM test_cases tc WHERE tc.business_process_id = bp.id) AS test_case_count, (SELECT count(*) FROM tickets t WHERE t.business_process_id = bp.id) AS ticket_count,
         (SELECT count(*) FROM business_processes c WHERE c.parent_id = bp.id AND c.archived_at IS NULL) AS child_count
    FROM business_processes bp LEFT JOIN business_processes pp ON pp.id = bp.parent_id";
 
 function process_cast(array $p): array
 {
-    foreach (['process_id', 'parent_id', 'test_case_count', 'ticket_count', 'child_count'] as $k) {
+    foreach (['process_id', 'parent_id', 'module_id', 'test_case_count', 'ticket_count', 'child_count'] as $k) {
         $p[$k] = $p[$k] === null ? null : (int) $p[$k];
     }
     return $p;

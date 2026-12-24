@@ -23,7 +23,7 @@ await page.fill('#business-process-form-field-name', 'SMOKE Record to report'); 
 await page.waitForSelector('#business-processes-list span >> text=SMOKE Record to report');
 ok(await page.locator('#business-processes-list span >> text=SMOKE Record to report').count() === 1 && await fits(page), 'the lead adds a business process and it is in the list');
 await shot(page, 'processes-1280');
-ok(await page.locator('#nav-tests, a[href="/tests/"]').count() > 0 && await page.locator('a[href="/settings/processes/"]').count() > 0, 'the menu has Test cases and Business processes');
+ok(await page.locator('#nav-tests, a[href="/tests/"]').count() > 0 && await page.locator('a[href="/projects/structure/"]').count() > 0, 'the menu has Test cases, and Projects (where the business processes are kept)');
 await page.goto(B + '/tests/new');
 await page.fill('#test-case-form-field-title', 'SMOKE Month end closes the books');
 await page.fill('#test-case-form-field-module', 'cidery');

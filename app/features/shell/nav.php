@@ -28,6 +28,7 @@ function nav_groups(): array
             ['reports',       '/reports/',      'feather-bar-chart-2', 'Reports',          'reports.view'],
         ],
         'Projects' => [                                                                              // db/022: the work that comes out of tickets
+            ['structure',     '/projects/structure/', 'feather-folder',       'Projects',         'projects.read'],   // db/023: projects › modules › business processes
             ['backlog',       '/projects/backlog/',   'feather-list',         'Backlog',          'projects.read'],
             ['sprints',       '/projects/sprints/',   'feather-calendar',     'Sprints',          'projects.read'],
             ['approvals',     '/projects/approvals',  'feather-check-circle', 'Approvals',        'projects.read'],
@@ -37,7 +38,6 @@ function nav_groups(): array
             ['statuses',      '/settings/statuses/',   'feather-flag',        'Statuses',        'settings.manage'],
             ['vocabulary',    '/settings/vocabulary/', 'feather-tag',         'Types, categories, tags', 'settings.manage'],
             ['fields',        '/settings/fields/',     'feather-list',        'Custom fields',   'settings.manage'],
-            ['processes',     '/settings/processes/',  'feather-git-merge',   'Business processes', 'tests.manage'],
             ['sla',           '/settings/sla/',        'feather-clock',       'SLA and hours',   'settings.manage'],
             ['automation',    '/settings/automation/', 'feather-zap',         'Automation',      'settings.manage'],
             ['mailboxes',     '/settings/mailboxes/',  'feather-mail',        'Mailboxes',       'settings.manage'],

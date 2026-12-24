@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-24T14:06:49+00:00",
+    "generated_at": "2026-12-24T14:25:08+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -516,6 +516,17 @@
             "section": "Projects: the backlog, sprints and approvals",
             "when": "to change a draft backlog item's title, description, kind, priority and sprint",
             "params": [],
+            "built": true,
+            "stub": false
+        },
+        "project-structure": {
+            "screen": "project-structure",
+            "url": "/projects/structure/",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "the projects, their modules and the business processes of each module as a tree; a lead adds, renames and archives them",
+            "params": [
+                "archived"
+            ],
             "built": true,
             "stub": false
         },
@@ -3502,6 +3513,14 @@
                     "required": false,
                     "repeated": false,
                     "hint": "a top-level process or empty"
+                },
+                {
+                    "name": null,
+                    "note": "module (the module of a project it belongs to"
+                },
+                {
+                    "name": null,
+                    "note": "or empty)"
                 }
             ],
             "undo": "restore prior",
@@ -3850,6 +3869,124 @@
             "confirm": false,
             "approval": null,
             "log_event": "sprint.save",
+            "who": "lead",
+            "built": true
+        },
+        "project_save": {
+            "action": "project_save",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/structure/project.php",
+            "params": [
+                {
+                    "name": "project",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "to change an existing one"
+                },
+                {
+                    "name": "name",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "description",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "project.save",
+            "who": "lead",
+            "built": true
+        },
+        "project_archive": {
+            "action": "project_archive",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/structure/project-archive.php",
+            "params": [
+                {
+                    "name": "project",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "restore",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "yes puts it back"
+                }
+            ],
+            "undo": "project_archive with restore",
+            "confirm": true,
+            "approval": null,
+            "log_event": "project.archive",
+            "who": "lead",
+            "built": true
+        },
+        "project_module_save": {
+            "action": "project_module_save",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/structure/module.php",
+            "params": [
+                {
+                    "name": "module",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "to change an existing one"
+                },
+                {
+                    "name": "project",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "name",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "application",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the catalog key of the application the module is"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "project_module.save",
+            "who": "lead",
+            "built": true
+        },
+        "project_module_archive": {
+            "action": "project_module_archive",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/structure/module-archive.php",
+            "params": [
+                {
+                    "name": "module",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "restore",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "yes puts it back"
+                }
+            ],
+            "undo": "project_module_archive with restore",
+            "confirm": true,
+            "approval": null,
+            "log_event": "project_module.archive",
             "who": "lead",
             "built": true
         },

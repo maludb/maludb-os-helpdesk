@@ -269,7 +269,7 @@ Actions (base `/settings/processes/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (a top-level process or empty) | restore prior | | other | `business_process.save` | lead |
+| `business_process_save` | `save.php` | business_process (to change an existing one), **name**, parent (a top-level process or empty), module (the module of a project it belongs to, or empty) | restore prior | | other | `business_process.save` | lead |
 | `business_process_archive` | `archive.php` | **business_process**, restore (yes puts it back in the list) | restore | ✔ | other | `business_process.archive` | lead |
 
 
@@ -290,6 +290,7 @@ Screens:
 | `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided (also open, read only, to anyone who may see that ticket) |
 | `backlog-item-add` | `/projects/backlog/new` | to create a backlog item, from a ticket or on its own (params: `ticket`, `sprint`) |
 | `backlog-item-edit` | `/projects/backlog/{id}/edit` | to change a draft backlog item's title, description, kind, priority and sprint |
+| `project-structure` | `/projects/structure/` | the projects, their modules and the business processes of each module as a tree; a lead adds, renames and archives them (params: `archived`) |
 | `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |
 | `project-approvals` | `/projects/approvals` | the build prompts waiting for approval, and what was approved or sent back lately |
 
@@ -311,6 +312,18 @@ Actions (base `/projects/sprints/`):
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sprint_save` | `save.php` | sprint (to change an existing one), **name**, goal, starts_on (a day, as 2027-01-15), ends_on, state (planned or active or closed) | restore prior | | | `sprint.save` | lead |
+
+Actions (base `/projects/structure/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `project_save` | `project.php` | project (to change an existing one), **name**, description | restore prior | | | `project.save` | lead |
+| `project_archive` | `project-archive.php` | **project**, restore (yes puts it back) | project_archive with restore | ✔ | | `project.archive` | lead |
+| `project_module_save` | `module.php` | module (to change an existing one), **project**, **name**, application (the catalog key of the application the module is) | restore prior | | | `project_module.save` | lead |
+| `project_module_archive` | `module-archive.php` | **module**, restore (yes puts it back) | project_module_archive with restore | ✔ | | `project_module.archive` | lead |
+
+A business process is placed in a module with `business_process_save` (its `module` parameter); a process under another is in
+its parent's module.
 
 `work` here = `projects.write`; `lead` = `projects.approve`. `backlog_item_approve` is refused to an agent: a person approves
 the prompt an agent will run. The title, the description, the kind and the artifacts change only while the item is a draft.

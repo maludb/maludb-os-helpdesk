@@ -80,6 +80,23 @@ await phone.goto(itemUrl);
 await phone.selectOption('#backlog-item-plan-sprint', { label: 'SMOKE browser sprint' });
 await Promise.all([phone.waitForURL(/notice=saved/), phone.click('#backlog-item-plan-btn')]);
 ok((await phone.textContent('#backlog-item-sprint')).trim() === 'SMOKE browser sprint' && (await phone.textContent('#backlog-item-state')).trim() === 'Approved', 'an approved item is planned into the sprint and stays approved');
+// ---- the lead builds the tree on the phone: a project, a module, a business process
+await phone.goto(B + '/projects/structure/');
+await phone.fill('#project-add-field-name', 'SMOKE browser project');
+await Promise.all([phone.waitForURL(/notice=saved/), phone.click('#project-add-btn')]);
+const proj = phone.locator('[id^=project-]:has(> .card-header:has-text("SMOKE browser project"))').first();
+ok(await proj.count() === 1, 'the lead adds a project');
+await proj.locator('input[placeholder^="A module"]').fill('SMOKE browser module');
+await proj.locator('button:has-text("Add module")').click();
+await phone.waitForSelector('[id^=project-module-] span:has-text("SMOKE browser module")');
+const mod = phone.locator('[id^=project-module-]:has(> div > span:has-text("SMOKE browser module"))').first();
+ok(await mod.count() === 1 && (await mod.textContent()).includes('No business processes yet.'), 'then a module under it');
+await mod.locator('input[placeholder^="A business process"]').fill('SMOKE browser process');
+await mod.locator('button:has-text("Add business process")').click();
+await phone.waitForSelector('[id^=structure-process-] span:has-text("SMOKE browser process")');
+const mod2 = phone.locator('[id^=project-module-]:has(> div > span:has-text("SMOKE browser module"))').first();
+ok((await mod2.textContent()).includes('SMOKE browser process') && await fits(phone), 'then a business process under the module — all inside the phone\'s screen');
+await shot(phone, 'structure-375');
 await phone.close();
 
 // ---- a requester has no Projects

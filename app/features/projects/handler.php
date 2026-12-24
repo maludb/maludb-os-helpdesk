@@ -6,6 +6,8 @@ require_once dirname(__DIR__) . '/tickets/handler.php';
 require_once __DIR__ . '/queries.php';
 require_once __DIR__ . '/write.php';
 require_once __DIR__ . '/present.php';
+require_once dirname(__DIR__) . '/tests/handler.php';              // business processes (db/019) hang under a project's modules (db/023)
+require_once __DIR__ . '/structure.php';
 
 /** Words from the request, trimmed: null when empty; an error when over the limit. A field left out keeps what it had. */
 function project_words(string $name, int $max, string $label, array &$errors, ?string $keep = null): ?string
