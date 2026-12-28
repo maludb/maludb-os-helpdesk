@@ -10,7 +10,11 @@ declare(strict_types=1);
  */
 function nav_groups(): array
 {
-    return [
+    static $groups = null;
+    if ($groups !== null) {
+        return $groups;
+    }
+    $groups = [
         'Help' => [
             ['home',          '/',              'feather-home',        'Home',             'tickets.view_own'],
             ['my-tickets',    '/my-tickets',    'feather-inbox',       'My tickets',       'tickets.view_own'],
@@ -30,6 +34,7 @@ function nav_groups(): array
         'Projects' => [                                                                              // db/022: the work that comes out of tickets
             ['structure',     '/projects/structure/', 'feather-folder',       'Projects',         'projects.read'],   // db/023: projects › modules › business processes
             ['backlog',       '/projects/backlog/',   'feather-list',         'Backlog',          'projects.read'],
+            ['questions',     '/projects/questions/', 'feather-help-circle',  'Stakeholder questions', 'projects.read'],   // db/026: asked now, answered later
             ['sprints',       '/projects/sprints/',   'feather-calendar',     'Sprints',          'projects.read'],
             ['approvals',     '/projects/approvals',  'feather-check-circle', 'Approvals',        'projects.read'],
         ],
@@ -46,6 +51,18 @@ function nav_groups(): array
             ['my-settings',   '/settings/',            'feather-settings',    'My settings',     'tickets.view_own'],
         ],
     ];
+    // db/026: someone outside the project team who was asked a stakeholder question by name, or asked one, finds it under Help
+    try {
+        if (current_member_id() !== null && !has_right('projects.read')) {
+            $me = (int) current_member_id();
+            if (db_bool(db(), 'SELECT EXISTS (SELECT 1 FROM stakeholder_questions WHERE ask_member_id = :m OR asked_by = :m2)', ['m' => $me, 'm2' => $me])) {
+                $groups['Help'][] = ['my-questions', '/projects/questions/', 'feather-help-circle', 'Questions for me', 'tickets.view_own'];
+            }
+        }
+    } catch (Throwable) {
+        // the menu never fails a page
+    }
+    return $groups;
 }
 
 /** The phone's tabs: Home, My tickets, New request, Knowledge base — and More (the sidebar) which the layout adds. */
@@ -163,7 +180,7 @@ function back_link(): ?array
             }
         }
     }
-    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item', 'projects/processes' => 'the business process'] as $dir => $label) {
+    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item', 'projects/processes' => 'the business process', 'projects/questions' => 'the question'] as $dir => $label) {
         if (preg_match('#^/' . $dir . '/\d+$#', $path)) {
             return [$back, $label];
         }

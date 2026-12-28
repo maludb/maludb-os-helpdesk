@@ -130,7 +130,35 @@ await phone.waitForSelector('[id^=business-process-child-]:has-text("SMOKE brows
 ok(await fits(phone), 'a process is added under it from the dashboard — all inside the phone\'s screen');
 await shot(phone, 'process-375');
 const wide = await browser.newPage({ viewport: { width: 1280, height: 900 } }); await wide.goto(handoff(28)); await wide.goto(phone.url().split('?')[0]);
-ok(await wide.locator('#business-process-tiles .card').count() === 4 && await wide.locator('#business-process-history').isVisible(), 'at 1280: four tiles and the history beside the tickets');
+ok(await wide.locator('#business-process-tiles .card').count() === 5 && await wide.locator('#business-process-history').isVisible(), 'at 1280: five tiles and the history beside the tickets');
+{ const ys = await wide.locator('#business-process-tiles .card').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().y)));
+  ok(new Set(ys).size === 1 && await fits(wide), 'the five tiles sit in one row'); }
+
+// ---- stakeholder questions (db/026): a lead asks from the dashboard with one field and lands back on it; answers on a phone; the lists
+const dash = wide.url().split('?')[0];
+await Promise.all([wide.waitForURL(/\/projects\/questions\/new\?process=\d+/), wide.click('#business-process-question-ask')]);
+ok(await wide.locator('#stakeholder-question-form-more[open]').count() === 1 && (await wide.inputValue('#stakeholder-question-form-field-process')) !== '', 'Ask on the dashboard opens the form with the process chosen');
+await wide.fill('#stakeholder-question-form-field-question', 'SMOKE browser: what is dunnage, and where does it go?');
+await Promise.all([wide.waitForURL(u => u.toString().split('?')[0] === dash), wide.click('#stakeholder-question-form-save-btn')]);
+ok((await wide.textContent('#business-process-tile-questions-n')).trim() === '1' && await wide.locator('#business-process-questions [id^=business-process-question-]:has-text("SMOKE browser: what is dunnage")').count() === 1,
+  'one field, and the lead is back on the dashboard: 1 open question, listed');
+await shot(wide, 'process-questions-1280');
+await wide.goto(B + '/projects/questions/');
+ok(await wide.locator('#stakeholder-questions-tab-open.active').count() === 1 && await wide.locator('#stakeholder-questions-list :text("SMOKE browser: what is dunnage")').count() === 1 && await fits(wide), 'the list opens on Open and holds it');
+await shot(wide, 'questions-1280');
+await phone.goto(B + '/projects/questions/');
+await Promise.all([phone.waitForURL(/\/projects\/questions\/\d+/), phone.click('#stakeholder-questions-list a:has-text("SMOKE browser: what is dunnage")')]);
+ok(await phone.isVisible('#stakeholder-question-answer-btn') && await fits(phone), 'on a phone: the question with Answer it, inside the screen');
+await phone.fill('#stakeholder-question-field-answer', 'SMOKE Packing material that protects the load. It is an expense, not inventory.');
+await Promise.all([phone.waitForURL(/notice=answered/), phone.click('#stakeholder-question-answer-btn')]);
+ok((await phone.textContent('#stakeholder-question-state')).trim() === 'Answered' && (await phone.textContent('#stakeholder-question-answer-words')).includes('Packing material') && await phone.isVisible('#stakeholder-question-reopen-btn') && await fits(phone),
+  'answered: the answer stands above the thread, with Ask again');
+await shot(phone, 'question-375');
+await wide.goto(B + '/projects/questions/?state=answered');
+ok(await wide.locator('#stakeholder-questions-list [id$=-answer]:has-text("Packing material")').count() === 1 && (await wide.textContent('#stakeholder-questions-count-open')).trim() !== '', 'Answered lists it with the start of its answer');
+await wide.selectOption('#stakeholder-questions-filter-process', 'none');
+await wide.waitForURL(/process=none/);
+ok(await wide.locator('#stakeholder-questions-list :text("SMOKE browser: what is dunnage")').count() === 0, 'the process filter narrows the list without a button');
 await shot(wide, 'process-1280');
 await wide.goto(B + '/projects/structure/'); await wide.click('#project-structure-open-all');
 ok(await wide.locator('.tree-name:text-is("SMOKE browser step")').isVisible(), 'back in the tree the new step sits under its process');

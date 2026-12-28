@@ -20,6 +20,8 @@ $source = ticket_source($pdo, $id);
 // db/022: the backlog items that came out of this ticket
 require_once dirname(__DIR__, 2) . '/app/features/projects/queries.php';                 // whoever sees the ticket sees what became of it (its requester too)
 $backlogItems = find_ticket_backlog_items($pdo, $id);
+require_once dirname(__DIR__, 2) . '/app/features/projects/questions.php';              // db/026: the stakeholder questions asked while working on this ticket (for the project team)
+$ticketQuestions = has_right('projects.read') ? find_questions($pdo, ['ticket' => $id, 'state' => 'all'], 20) : [];
 log_activity($pdo, 'screen.view', null, null, ['screen' => 'ticket-view', 'ticket_id' => $id, 'queue_id' => $facts['queue_id'], 'after' => ['ticket_id' => $id]]);
 $pdo->prepare('UPDATE notifications SET read_at = now() WHERE member_id = :m AND ticket_id = :t AND read_at IS NULL')->execute(['m' => (int) current_member_id(), 't' => $id]);   // slice 7: opening the ticket reads its notices
 if (wants_json()) {
@@ -28,7 +30,7 @@ if (wants_json()) {
         'history' => array_values(array_map(static fn (array $r): array => ['at' => json_ts($r['occurred_at']), 'action' => $r['action'], 'words' => history_sentence($r), 'source' => $r['source']], array_filter($history, static fn (array $r): bool => $internals || !history_is_internal($r)))),
         'articles' => $work ? ticket_articles($pdo, $id, kb_visible_filter(current_member())) : [], 'may' => ['work' => $work, 'note' => $note, 'own' => $own, 'internals' => $internals]]);
 }
-$data = ['t' => $t, 'facts' => $facts, 'source' => $source, 'backlogItems' => $backlogItems, 'canBacklog' => has_right('projects.read') && has_right('projects.write') && $facts['merged_into_id'] === null, 'conversation' => $conversation, 'moves' => $moves, 'requester' => $requester, 'history' => $history, 'internals' => $internals, 'work' => $work, 'own' => $own, 'note' => $note,
+$data = ['t' => $t, 'facts' => $facts, 'source' => $source, 'backlogItems' => $backlogItems, 'ticketQuestions' => $ticketQuestions, 'canBacklog' => has_right('projects.read') && has_right('projects.write') && $facts['merged_into_id'] === null, 'conversation' => $conversation, 'moves' => $moves, 'requester' => $requester, 'history' => $history, 'internals' => $internals, 'work' => $work, 'own' => $own, 'note' => $note,
          'assignees' => $work ? queue_assignees($pdo, $facts['queue_id']) : [], 'queues' => $work ? find_queues($pdo) : [], 'pending' => pending_attachments($pdo, $id, (int) current_member_id()),
          'members' => $note ? find_assignable_members($pdo) : [], 'types' => $work ? find_types($pdo) : [], 'categories' => $work ? find_category_tree($pdo) : [], 'fieldDefs' => $work ? fields_for($pdo, 'ticket', $facts['type_id']) : [],
          'articles' => $work ? ticket_articles($pdo, $id, kb_visible_filter(current_member())) : [], 'tz' => member_timezone(), 'here' => here_url(), 'notice' => hd_notice($_GET['notice'] ?? null, ['saved' => ['success', 'Saved.'], 'sent' => ['success', 'Sent.'], 'noted' => ['success', 'Noted.'], 'merged' => ['success', 'Merged.'], 'attached' => ['success', 'Attached — it goes with your next message.']])];

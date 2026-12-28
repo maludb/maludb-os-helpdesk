@@ -25,19 +25,20 @@ $node = static function (string $id, string $key, string $row, string $body, boo
         . '<div class="tree-children">' . $body . '</div></details>';
 };
 /** The business processes of one module (or the unplaced ones) as nested nodes. $rows are in tree order; a row whose parent is not among them starts at the top. */
-$processes = static function (array $rows) use ($form, $node, $reveal, $plural, $manageProcesses, $here): string {
+$processes = static function (array $rows) use ($form, $node, $reveal, $plural, $manageProcesses, $here, $openQuestions): string {
     $ids = array_column($rows, 'process_id');
     $kids = [];
     foreach ($rows as $bp) {
         $kids[$bp['parent_id'] !== null && in_array($bp['parent_id'], $ids, true) ? $bp['parent_id'] : 0][] = $bp;
     }
-    $draw = static function (array $bp) use (&$draw, $kids, $form, $node, $reveal, $plural, $manageProcesses, $here): string {
+    $draw = static function (array $bp) use (&$draw, $kids, $form, $node, $reveal, $plural, $manageProcesses, $here, $openQuestions): string {
         $pid = (int) $bp['process_id']; $gone = $bp['archived_at'] !== null; $mine = $kids[$pid] ?? [];
         $row = '<i class="feather-' . ($mine !== [] ? 'git-merge' : 'corner-down-right') . ' text-muted"></i>'
             . hx_link(with_back('/projects/processes/' . $pid, $here), e($bp['name']), 'tree-name ' . ($gone ? 'text-muted text-decoration-line-through' : ($mine !== [] ? 'fw-semibold' : '')), 'id="structure-process-' . $pid . '-name" title="Open its dashboard"')
             . ($gone ? '<span class="badge bg-soft-secondary text-secondary">Archived</span>' : '')
             . ($bp['description'] !== null ? '<i class="feather-file-text text-muted fs-12" title="It has a description"></i>' : '')
             . '<span class="tree-counts" id="structure-process-' . $pid . '-counts">' . ($mine !== [] ? $plural(count($mine), 'process') . ' · ' : '') . $plural((int) $bp['ticket_count'], 'ticket') . ' · ' . $plural((int) $bp['test_case_count'], 'test case') . '</span>'
+            . (($openQuestions[$pid] ?? 0) > 0 ? '<span class="badge bg-soft-warning text-warning" id="structure-process-' . $pid . '-questions" title="Open stakeholder questions"><i class="feather-help-circle"></i> ' . (int) $openQuestions[$pid] . '</span>' : '')
             . '<span class="tree-actions">' . ($manageProcesses && !$gone ? $reveal('structure-process-' . $pid . '-child-form', 'plus', 'Add a process under ' . $bp['name'], 'structure-process-' . $pid . '-child-btn') : '') . '</span>';
         $body = '';
         if ($manageProcesses && !$gone) {

@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-24T19:58:02+00:00",
+    "generated_at": "2026-12-28T19:32:04+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -519,6 +519,54 @@
             "built": true,
             "stub": false
         },
+        "stakeholder-questions": {
+            "screen": "stakeholder-questions",
+            "url": "/projects/questions/",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "the questions put to the system owner, a business process owner or an expert — open (longest waiting first), answered, or all; someone without Projects sees the ones put to them by name and the ones they asked",
+            "params": [
+                "state",
+                "process",
+                "for",
+                "mine",
+                "ticket",
+                "item",
+                "q"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "stakeholder-question-view": {
+            "screen": "stakeholder-question-view",
+            "url": "/projects/questions/{id}",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "one stakeholder question: who it is for, what the asker was working on, the standing answer and the whole thread (also open to the person it is put to and the one who asked it)",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
+        "stakeholder-question-add": {
+            "screen": "stakeholder-question-add",
+            "url": "/projects/questions/new",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "to file a question for a stakeholder without stopping work — only the question itself is needed",
+            "params": [
+                "process",
+                "item",
+                "ticket"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "stakeholder-question-edit": {
+            "screen": "stakeholder-question-edit",
+            "url": "/projects/questions/{id}/edit",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "to change an open stakeholder question: its words, detail, business process and who it is for",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
         "project-structure": {
             "screen": "project-structure",
             "url": "/projects/structure/",
@@ -534,7 +582,7 @@
             "screen": "business-process-view",
             "url": "/projects/processes/{id}",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
+            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered stakeholder questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
             "params": [
                 "tickets"
             ],
@@ -3911,6 +3959,232 @@
             "approval": null,
             "log_event": "sprint.save",
             "who": "lead",
+            "built": true
+        },
+        "stakeholder_question_ask": {
+            "action": "stakeholder_question_ask",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/save.php",
+            "params": [
+                {
+                    "name": null,
+                    "note": "question (the question itself"
+                },
+                {
+                    "name": null,
+                    "note": "up to 500 characters)"
+                },
+                {
+                    "name": "detail",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "where it came up and what is known"
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the process it is about; optional"
+                },
+                {
+                    "name": "ask_kind",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "system_owner or process_owner or sme; empty means anyone who knows"
+                },
+                {
+                    "name": "ask_member",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the named person it is for"
+                },
+                {
+                    "name": "ticket",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the ticket the asker is working on"
+                },
+                {
+                    "name": "backlog_item",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the backlog item the asker is working on"
+                }
+            ],
+            "undo": "stakeholder_question_withdraw",
+            "confirm": false,
+            "approval": null,
+            "log_event": "stakeholder_question.ask",
+            "who": "work",
+            "built": true
+        },
+        "stakeholder_question_update": {
+            "action": "stakeholder_question_update",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/save.php",
+            "params": [
+                {
+                    "name": "stakeholder_question",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "question",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "detail",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "empty takes it off its process"
+                },
+                {
+                    "name": "ask_kind",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "ask_member",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "ticket",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "backlog_item",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "stakeholder_question.update",
+            "who": "own or lead",
+            "built": true
+        },
+        "stakeholder_question_answer": {
+            "action": "stakeholder_question_answer",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/answer.php",
+            "params": [
+                {
+                    "name": "stakeholder_question",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "answer",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "the words"
+                },
+                {
+                    "name": null,
+                    "note": "given_by (the name of whoever gave the answer"
+                },
+                {
+                    "name": null,
+                    "note": "when it is recorded for them)"
+                }
+            ],
+            "undo": "stakeholder_question_reopen",
+            "confirm": false,
+            "approval": null,
+            "log_event": "stakeholder_question.answer",
+            "who": "member",
+            "built": true
+        },
+        "stakeholder_question_reopen": {
+            "action": "stakeholder_question_reopen",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/reopen.php",
+            "params": [
+                {
+                    "name": "stakeholder_question",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "follow_up",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "what the answer left open"
+                }
+            ],
+            "undo": null,
+            "confirm": false,
+            "approval": null,
+            "log_event": "stakeholder_question.reopen",
+            "who": "work or own",
+            "built": true
+        },
+        "stakeholder_question_follow_up": {
+            "action": "stakeholder_question_follow_up",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/follow-up.php",
+            "params": [
+                {
+                    "name": "stakeholder_question",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "follow_up",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "what to add to an open question"
+                }
+            ],
+            "undo": null,
+            "confirm": false,
+            "approval": null,
+            "log_event": "stakeholder_question.follow_up",
+            "who": "member",
+            "built": true
+        },
+        "stakeholder_question_withdraw": {
+            "action": "stakeholder_question_withdraw",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/withdraw.php",
+            "params": [
+                {
+                    "name": "stakeholder_question",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "note",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "why"
+                }
+            ],
+            "undo": null,
+            "confirm": true,
+            "approval": null,
+            "log_event": "stakeholder_question.withdraw",
+            "who": "own or lead",
             "built": true
         },
         "project_save": {

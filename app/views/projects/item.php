@@ -1,4 +1,4 @@
-<?php /** One backlog item (screen `backlog-item-view`). Data: b, artifacts (the build prompt first), decisions (newest first), may, canList (sees the backlog; else came from their ticket), sprints, tz, here, notice */
+<?php /** One backlog item (screen `backlog-item-view`). Data: b, artifacts (the build prompt first), decisions (newest first), may, canList (sees the backlog; else came from their ticket), questions (asked while working on it), canAsk, sprints, tz, here, notice */
 $id = (int) $b['backlog_item_id']; [$stateLabel, $stateColor] = BACKLOG_STATES[$b['state']];
 $prompt = null; foreach ($artifacts as $a) { if ($a['kind'] === 'build_prompt') { $prompt = $a; } }
 $post = static fn (string $file, string $inner, string $extra = ''): string => '<form method="post" action="/projects/backlog/' . $file . '" hx-post="/projects/backlog/' . $file . '" hx-target="#flash" ' . $extra . '>' . csrf_field() . '<input type="hidden" name="backlog_item" value="' . $id . '">' . $inner . '</form>';
@@ -70,6 +70,17 @@ $steps = ['draft' => 'Write the artifacts', 'awaiting_approval' => 'Approval', '
                 </div>
                 <?php endforeach; ?>
             </div></div>
+
+            <?php if ($canList): ?>
+            <div class="card mb-3" id="backlog-item-questions"><div class="card-header d-flex align-items-center"><h5 class="card-title mb-0 flex-grow-1">Stakeholder questions (<?= count($questions) ?>)</h5>
+                <?php if ($canAsk): ?><?= hx_link(with_back('/projects/questions/new?item=' . $id, $here), '<i class="feather-help-circle me-1"></i>Ask', 'btn btn-light btn-sm', 'id="backlog-item-question-ask"') ?><?php endif; ?></div><div class="card-body p-0">
+                <?php if ($questions === []): ?><div class="text-muted fs-12 p-3" id="backlog-item-questions-empty">Something only the owner or an expert knows? Ask it here and carry on; the answer comes later.</div><?php endif; ?>
+                <?php foreach ($questions as $x): $xid = (int) $x['question_id']; [$xl, $xc] = QUESTION_STATES[$x['state']]; ?>
+                <div class="px-3 py-2 border-bottom fs-12 d-flex flex-wrap align-items-center gap-2" id="backlog-item-question-<?= $xid ?>"><div class="flex-grow-1 min-w-0 text-break"><?= hx_link(with_back('/projects/questions/' . $xid, $here), e($x['number'] . ' ' . $x['question']), 'text-dark') ?></div>
+                    <span class="badge bg-soft-<?= e($xc) ?> text-<?= e($xc) ?>"><?= e($xl) ?></span></div>
+                <?php endforeach; ?>
+            </div></div>
+            <?php endif; ?>
 
             <?php if ($may['drop']): ?>
             <?= $post('drop.php', '<button type="submit" class="btn btn-light btn-touch w-100" id="backlog-item-drop-btn">Drop this item</button>', 'class="mb-3" hx-confirm="Drop ' . e($b['number']) . '? It keeps its artifacts and its record, and can no longer be changed."') ?>

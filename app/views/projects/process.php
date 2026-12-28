@@ -1,5 +1,5 @@
 <?php /** One business process as a dashboard (screen `business-process-view`). Data: bp, ancestors, children, all (active processes, tree order), module (or null), tickets, ticketCounts {seen, open, hidden}, allTickets,
-          cases, seesTests, items, sprints (each with items, done), history, manage (tests.manage), canWrite (projects.write), allModules, tz, here, notice */
+          cases, seesTests, items, sprints (each with items, done), questions (open first), history, manage (tests.manage), canWrite (projects.write), allModules, tz, here, notice */
 $pid = (int) $bp['process_id']; $gone = $bp['archived_at'] !== null; $self = '/projects/processes/' . $pid;
 $form = static fn (string $action, string $inner, string $extra = ''): string => '<form method="post" action="' . $action . '" hx-post="' . $action . '" hx-target="#flash" ' . $extra . '>' . csrf_field() . '<input type="hidden" name="return_to" value="' . e($self) . '">' . $inner . '</form>';
 $names = array_column($all, 'name', 'process_id');
@@ -7,8 +7,9 @@ $underName = static fn (?int $id): string => $id === null || $id === $pid || !is
 $crumbs = [['Home', '/'], ['Projects', '/projects/structure/']];
 foreach ($ancestors as $a) { $crumbs[] = [$a['name'], '/projects/processes/' . (int) $a['process_id']]; }
 $crumbs[] = [$bp['name'], null];
-$tile = static fn (string $id, string $icon, string $n, string $label, string $href): string => '<div class="col-6 col-lg-3"><a href="' . $href . '" class="card mb-0 h-100 text-reset" id="' . $id . '"><div class="card-body p-3 d-flex align-items-center gap-3">'
+$tile = static fn (string $id, string $icon, string $n, string $label, string $href): string => '<div class="col-6 col-lg"><a href="' . $href . '" class="card mb-0 h-100 text-reset" id="' . $id . '"><div class="card-body p-3 d-flex align-items-center gap-3">'
     . '<span class="avatar-text avatar-md rounded"><i class="feather-' . $icon . '"></i></span><div><div class="fs-4 fw-bold lh-1" id="' . $id . '-n">' . $n . '</div><div class="fs-12 text-muted">' . $label . '</div></div></div></a></div>';
+$openQs = array_values(array_filter($questions, static fn (array $x): bool => $x['state'] === 'open')); $answeredQs = array_values(array_filter($questions, static fn (array $x): bool => $x['state'] === 'answered'));
 $openItems = count(array_filter($items, static fn (array $b): bool => !in_array($b['state'], ['done', 'dropped'], true))); ?>
 <?= view('shared/header.php', ['id' => 'business-process', 'title' => $bp['name'], 'crumbs' => $crumbs, 'back' => back_link() ?? ['/projects/structure/', 'Projects']]) ?>
 <div class="main-content" id="business-process-content">
@@ -27,6 +28,7 @@ $openItems = count(array_filter($items, static fn (array $b): bool => !in_array(
         <?= $tile('business-process-tile-tickets', 'message-square', (string) $ticketCounts['open'], 'open ticket' . ($ticketCounts['open'] === 1 ? '' : 's') . ' of ' . $ticketCounts['seen'], '#business-process-tickets') ?>
         <?= $tile('business-process-tile-items', 'layers', (string) $openItems, 'backlog item' . ($openItems === 1 ? '' : 's') . ' in work of ' . count($items), '#business-process-items') ?>
         <?= $tile('business-process-tile-sprints', 'calendar', (string) count($sprints), 'sprint' . (count($sprints) === 1 ? '' : 's') . ' updated it', '#business-process-sprints') ?>
+        <?= $tile('business-process-tile-questions', 'help-circle', (string) count($openQs), 'open question' . (count($openQs) === 1 ? '' : 's') . ' of ' . (count($openQs) + count($answeredQs)), '#business-process-questions') ?>
         <?= $tile('business-process-tile-tests', 'check-square', $seesTests ? (string) count($cases) : '—', 'test case' . (count($cases) === 1 ? '' : 's'), '#business-process-tests') ?>
     </div>
     <div class="row g-3">
@@ -53,6 +55,22 @@ $openItems = count(array_filter($items, static fn (array $b): bool => !in_array(
                 </div>
                 <?php endforeach; ?>
                 <?php if ($ticketCounts['hidden'] > 0): ?><div class="fs-12 text-muted px-3 py-2" id="business-process-tickets-hidden"><?= (int) $ticketCounts['hidden'] ?> more in queues you do not see.</div><?php endif; ?>
+            </div></div>
+
+            <div class="card mb-3" id="business-process-questions"><div class="card-header d-flex align-items-center gap-2"><h5 class="card-title mb-0 flex-grow-1">Stakeholder questions (<?= count($openQs) ?> open, <?= count($answeredQs) ?> answered)</h5>
+                <?= hx_link(with_back('/projects/questions/?state=all&process=' . $pid, $here), 'In the list', 'fs-12 fw-semibold', 'id="business-process-questions-all"') ?>
+                <?php if ($canWrite && !$gone): ?><?= hx_link(with_back('/projects/questions/new?process=' . $pid, $here), '<i class="feather-help-circle me-1"></i>Ask', 'btn btn-light btn-sm', 'id="business-process-question-ask"') ?><?php endif; ?></div><div class="card-body p-0">
+                <?php if ($openQs === [] && $answeredQs === []): ?><div class="fs-12 text-muted p-3" id="business-process-questions-empty">No question has been asked about this process. A developer files one here when something needs the owner or an expert, and carries on.</div><?php endif; ?>
+                <?php foreach ([['open', 'Open', $openQs], ['answered', 'Answered', $answeredQs]] as [$qk, $ql, $qs]): if ($qs === []) { continue; } ?>
+                <div class="px-3 py-1 fs-12 fw-semibold text-muted bg-light border-bottom" id="business-process-questions-<?= $qk ?>"><?= $ql ?> (<?= count($qs) ?>)</div>
+                <?php foreach ($qs as $x): $xid = (int) $x['question_id']; ?>
+                <div class="px-3 py-2 border-bottom" id="business-process-question-<?= $xid ?>">
+                    <?= hx_link(with_back('/projects/questions/' . $xid, $here), '<span class="text-muted fs-12">' . e($x['number']) . '</span> <span class="fw-semibold">' . e($x['question']) . '</span>', 'text-dark text-break') ?>
+                    <div class="fs-12 text-muted">for <?= e(question_for_words($x, true)) ?><?= $x['asked_by_name'] !== null ? ' · asked by ' . e($x['asked_by_name']) : '' ?> · <?= e(format_ts($x['created_at'], $tz, 'M j, Y')) ?><?= $underName($x['business_process_id']) ?></div>
+                    <?php if ($qk === 'answered' && $x['answer'] !== null): ?><div class="fs-12 text-break mt-1"><i class="feather-corner-down-right text-success me-1"></i><?= e(excerpt($x['answer'], 200)) ?> <span class="text-muted">— <?= e($x['answered_by_name'] ?? 'someone') ?></span></div><?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+                <?php endforeach; ?>
             </div></div>
 
             <div class="card mb-3" id="business-process-sprints"><div class="card-header"><h5 class="card-title mb-0">Sprints that updated it (<?= count($sprints) ?>)</h5></div><div class="card-body p-0">

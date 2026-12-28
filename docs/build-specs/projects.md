@@ -135,3 +135,8 @@ A ticket, a test case and a backlog item link their business process to its dash
 
 Not built: "updated" is read from planning (an item in a sprint), not from what an agent's build changed — that comes with
 running the approved prompt; a ticket list filtered by process; charts on the dashboard.
+
+## 10. Stakeholder questions (2026-12-28, db/026)
+
+Questions for the system owner, a business process owner or an expert, filed so the work does not stop and answered later;
+listed open and answered, in all and per business process. Its own spec: `docs/build-specs/stakeholder-questions.md`.

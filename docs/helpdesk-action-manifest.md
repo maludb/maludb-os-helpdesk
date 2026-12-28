@@ -290,8 +290,12 @@ Screens:
 | `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided (also open, read only, to anyone who may see that ticket) |
 | `backlog-item-add` | `/projects/backlog/new` | to create a backlog item, from a ticket or on its own (params: `ticket`, `sprint`) |
 | `backlog-item-edit` | `/projects/backlog/{id}/edit` | to change a draft backlog item's title, description, kind, priority and sprint |
+| `stakeholder-questions` | `/projects/questions/` | the questions put to the system owner, a business process owner or an expert — open (longest waiting first), answered, or all; someone without Projects sees the ones put to them by name and the ones they asked (params: `state` = open or answered or withdrawn or all, `process` = an id (it and everything under it) or none, `for` = system_owner or process_owner or sme or me or a member's id, `mine` = yes, `ticket`, `item`, `q`) |
+| `stakeholder-question-view` | `/projects/questions/{id}` | one stakeholder question: who it is for, what the asker was working on, the standing answer and the whole thread (also open to the person it is put to and the one who asked it) |
+| `stakeholder-question-add` | `/projects/questions/new` | to file a question for a stakeholder without stopping work — only the question itself is needed (params: `process`, `item`, `ticket`) |
+| `stakeholder-question-edit` | `/projects/questions/{id}/edit` | to change an open stakeholder question: its words, detail, business process and who it is for |
 | `project-structure` | `/projects/structure/` | the projects, their modules and the business processes of each module as a tree that opens and closes; a lead adds, renames and archives projects and modules; a process's name opens its dashboard (params: `archived`) |
-| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
+| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered stakeholder questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
 | `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |
 | `project-approvals` | `/projects/approvals` | the build prompts waiting for approval, and what was approved or sent back lately |
 
@@ -313,6 +317,22 @@ Actions (base `/projects/sprints/`):
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sprint_save` | `save.php` | sprint (to change an existing one), **name**, goal, starts_on (a day, as 2027-01-15), ends_on, state (planned or active or closed) | restore prior | | | `sprint.save` | lead |
+
+Actions (base `/projects/questions/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `stakeholder_question_ask` | `save.php` | **question** (the question itself, up to 500 characters), detail (where it came up and what is known), business_process (the process it is about; optional), ask_kind (system_owner or process_owner or sme; empty means anyone who knows), ask_member (the named person it is for), ticket (the ticket the asker is working on), backlog_item (the backlog item the asker is working on) | stakeholder_question_withdraw | | | `stakeholder_question.ask` | work |
+| `stakeholder_question_update` | `save.php` | **stakeholder_question**, question, detail, business_process (empty takes it off its process), ask_kind, ask_member, ticket, backlog_item | restore prior | | | `stakeholder_question.update` | own or lead |
+| `stakeholder_question_answer` | `answer.php` | **stakeholder_question**, **answer** (the words), given_by (the name of whoever gave the answer, when it is recorded for them) | stakeholder_question_reopen | | | `stakeholder_question.answer` | member |
+| `stakeholder_question_reopen` | `reopen.php` | **stakeholder_question**, **follow_up** (what the answer left open) | — | | | `stakeholder_question.reopen` | work or own |
+| `stakeholder_question_follow_up` | `follow-up.php` | **stakeholder_question**, **follow_up** (what to add to an open question) | — | | | `stakeholder_question.follow_up` | member |
+| `stakeholder_question_withdraw` | `withdraw.php` | **stakeholder_question**, note (why) | — | ✔ | | `stakeholder_question.withdraw` | own or lead |
+
+A stakeholder question (`SQ-1001`; `docs/build-specs/stakeholder-questions.md`; db/026) is what a developer needs to ask the system
+owner, a business process owner or an expert, filed so the work does not stop. An agent may ask one (`stakeholder_question_ask`)
+when it meets a term or a rule it does not know; `stakeholder_question_answer` is refused to an agent: a person answers.
+`member` here = whoever may see the question: `projects.read`, the person it is put to, or the one who asked it.
 
 Actions (base `/projects/structure/`):
 

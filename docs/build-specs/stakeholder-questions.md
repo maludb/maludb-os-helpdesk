@@ -1,6 +1,6 @@
 # Stakeholder questions — ask now, get the answer later
 
-**Status: design, not built (2026-12-28). Nothing here is in the database or the code yet.**
+**Status: slice 1 built 2026-12-28 (db/026), with the named stakeholder's access from slice 2. §7 says what was built and what was not.**
 
 The owner's words (2026-12-28): add "Stakeholder Questions" to the Projects menu; a question "can be linked to business
 processes but doesn't have to". It "is for when a developer comes across a question they need to ask the system owner,
@@ -23,7 +23,7 @@ and answered questions per business process."
 
 States: **Open → Answered** (→ Open again, when reopened); **Withdrawn**.
 
-## 2. The record (db/026, proposed)
+## 2. The record (db/026)
 
 `stakeholder_questions` — numbered `SQ-1001…` (a sequence and a trigger, as `BL-…`):
 
@@ -106,16 +106,25 @@ Also: a backlog item and a ticket list the questions asked from them.
    an answer that defines a term; a records view so agents read answered questions before they build.
 5. **Asking from the other applications** (the Helpdesk menu in Cidery and the rest), with the screen's context.
 
-## 6. For the owner to decide
+## 6. Decided by the owner (2026-12-28)
 
-1. **Who may answer?** *Proposed: anyone who sees Projects (collaborators and up), and from slice 2 the named person.* The
-   alternative is a separate right held only by chosen stakeholders.
-2. **Are your stakeholders Help Desk users today?** If the system owner and the SMEs sign in only as requesters, slice 2
-   should come straight after slice 1 — or answers will be typed in by developers on their behalf.
-3. **Does an open question hold up work?** *Proposed: no.* The alternative is a "blocks" mark that keeps a backlog item
-   from being sent for approval while its questions are open.
-4. **One process a question, or several?** *Proposed: one (or none).* "Dunnage" may touch purchasing and inventory; with one,
-   the asker picks the process above both.
-5. **A question with no process** — should it name a project or a module instead? *Proposed: not in slice 1; it is listed
-   under "no process".*
-6. **A due date** ("needed by")? *Proposed: not in slice 1; the list shows how long each has waited.*
+1. **Who may answer:** anyone who sees Projects (collaborators and up), and the person a question names.
+2. **Stakeholders are Help Desk users.** The system owner and the SMEs sign in; a question put to one of them by name is
+   theirs to see and answer whatever their role.
+3. **An open question does not hold up work.** No "blocks" mark.
+4. **One business process a question, or none.**
+5. **A question with no process is listed under "No process"** — it names no project or module.
+6. **No due date.** The list shows how long each has waited.
+
+## 7. As built (2026-12-28)
+
+- Everything in §2–§4. `follow-up.php` (`stakeholder_question_follow_up`) lets either side add to an open question.
+- **The stakeholder outside the team** (from slice 2): the person a question names, and whoever asked it, open
+  `/projects/questions/` and the question's page without `projects.read`. Their list holds only those questions; their menu
+  gains **Questions for me** under Help once one exists. `question_may()` is the one place that says who may do what.
+- An answered question may be given a better answer without reopening it; the earlier answer stays in the thread.
+- Code: `app/features/projects/questions.php`, `html/projects/questions/`, `app/views/projects/question*.php`.
+- Proof: `tests/projects/questions.php` (61 checks) and the browser proof, in `tests/projects/run.sh`.
+- **Not built:** telling people (no notice or email when a question is put to someone or answered — the notification kinds
+  are ticket-only today); owners of business processes; a backlog item or a process description made from an answer; a
+  records view for agents; asking from the other applications.
