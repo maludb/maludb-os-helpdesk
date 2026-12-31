@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Action `stakeholder_question_withdraw` (log `stakeholder_question.withdraw`; an open question by whoever asked it (projects.write), any question by a lead): nobody needs the answer
+ * Action `stakeholder_question_withdraw` (log `stakeholder_question.withdraw`; an open question by whoever asked it, any question by a lead): nobody needs the answer
  * any more. It keeps its thread and leaves the lists of open and answered questions. note (why).
  */
 require_once dirname(__DIR__, 3) . '/app/features/projects/handler.php';

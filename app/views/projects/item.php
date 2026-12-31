@@ -72,9 +72,9 @@ $steps = ['draft' => 'Write the artifacts', 'awaiting_approval' => 'Approval', '
             </div></div>
 
             <?php if ($canList): ?>
-            <div class="card mb-3" id="backlog-item-questions"><div class="card-header d-flex align-items-center"><h5 class="card-title mb-0 flex-grow-1">Stakeholder questions (<?= count($questions) ?>)</h5>
+            <div class="card mb-3" id="backlog-item-questions"><div class="card-header d-flex align-items-center"><h5 class="card-title mb-0 flex-grow-1">Open questions (<?= count($questions) ?>)</h5>
                 <?php if ($canAsk): ?><?= hx_link(with_back('/projects/questions/new?item=' . $id, $here), '<i class="feather-help-circle me-1"></i>Ask', 'btn btn-light btn-sm', 'id="backlog-item-question-ask"') ?><?php endif; ?></div><div class="card-body p-0">
-                <?php if ($questions === []): ?><div class="text-muted fs-12 p-3" id="backlog-item-questions-empty">Something only the owner or an expert knows? Ask it here and carry on; the answer comes later.</div><?php endif; ?>
+                <?php if ($questions === []): ?><div class="text-muted fs-12 p-3" id="backlog-item-questions-empty">Something you need to know? Ask it here and carry on; the responses come later.</div><?php endif; ?>
                 <?php foreach ($questions as $x): $xid = (int) $x['question_id']; [$xl, $xc] = QUESTION_STATES[$x['state']]; ?>
                 <div class="px-3 py-2 border-bottom fs-12 d-flex flex-wrap align-items-center gap-2" id="backlog-item-question-<?= $xid ?>"><div class="flex-grow-1 min-w-0 text-break"><?= hx_link(with_back('/projects/questions/' . $xid, $here), e($x['number'] . ' ' . $x['question']), 'text-dark') ?></div>
                     <span class="badge bg-soft-<?= e($xc) ?> text-<?= e($xc) ?>"><?= e($xl) ?></span></div>

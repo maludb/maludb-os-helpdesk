@@ -102,7 +102,7 @@ foreach (['find_tickets' => [], 'records_search' => ['sql' => 'select 1'], 'my_q
 }
 $c = mcp_tool(REC, $k, 'app_roles', []);
 ok(!$c['error'] && ($c['data']['schema'] ?? '') === 'os.app-roles/1', "the kernel's token calling app_roles: answers os.app-roles/1");
-ok(count($c['data']['roles'] ?? []) === 5 && count($c['data']['rights'] ?? []) === 20, 'five roles and twenty rights');
+ok(count($c['data']['roles'] ?? []) === 5 && count($c['data']['rights'] ?? []) === 21, 'five roles and twenty-one rights');
 ok(mcp_tools(REC, ktoken('hr')) === null, 'a kernel token for another application (hr) -> 401');
 ok(mcp_tools(REC, ktoken('helpdesk', -5)) === null, 'an expired kernel token -> 401');
 $bad = ktoken(); ok(mcp_tools(REC, substr($bad, 0, -1) . (substr($bad, -1) === '0' ? '1' : '0')) === null, 'a kernel token with a bad signature -> 401');

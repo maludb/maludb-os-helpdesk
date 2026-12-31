@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * Actions `stakeholder_question_ask` / `stakeholder_question_update` (by the presence of `stakeholder_question`; logs `stakeholder_question.ask` / `stakeholder_question.update`,
- * before/after of the changed fields — never the words of the detail). Asking: projects.write, a person or an agent. Changing: an open question, by whoever asked it (projects.write) or a lead.
+ * before/after of the changed fields — never the words of the detail). Asking: anyone on the board (questions.use), a person or an agent. Changing: an open question, by whoever asked it or a lead.
  * question (the question itself — the only field needed), detail (where it came up, what is known), business_process (optional), ask_kind (system_owner | process_owner | sme, or empty:
  * anyone who knows), ask_member (the named person it is for), ticket and backlog_item (what the asker was working on). A field left out stays.
  */
@@ -21,8 +21,7 @@ if ($id !== null) {
         refuse(403, 'Only whoever asked the question, or a lead, changes it.');
     }
 } else {
-    require_right('projects.read');
-    require_right('projects.write');
+    require_question_board();
 }
 $errors = [];
 $question = req_has('question') ? trim((string) preg_replace('/\s+/u', ' ', (string) req_val('question'))) : (string) ($cur['question'] ?? '');
@@ -36,7 +35,7 @@ if ($askKind !== null && !isset(QUESTION_ASK_KINDS[$askKind])) {
     $errors['ask_kind'] = 'It is for the system owner (system_owner), the business process owner (process_owner), a subject matter expert (sme), or left empty.';
 }
 $askMember = hd_ref($pdo, 'ask_member', $cur['ask_member_id'] ?? null, "SELECT 1 FROM members WHERE id = :id AND member_kind = 'human' AND status = 'active'", 'person', $errors);
-$item = hd_ref($pdo, 'backlog_item', $cur['backlog_item_id'] ?? null, 'SELECT 1 FROM backlog_items WHERE id = :id', 'backlog item', $errors);
+$item = hd_ref($pdo, 'backlog_item', $cur['backlog_item_id'] ?? null, 'SELECT 1 FROM backlog_items WHERE id = :id' . (has_right('projects.read') ? '' : ' AND false'), 'backlog item', $errors);   // the backlog is the project team's to name
 $ticket = $cur['ticket_id'] ?? null;
 if (req_has('ticket')) {
     $ticket = request_integer('ticket');

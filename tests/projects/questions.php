@@ -1,8 +1,8 @@
 <?php
 /**
- * Proof — stakeholder questions (db/026; docs/build-specs/stakeholder-questions.md): a developer files a question with nothing but its words, the lists of open and answered questions
- * (all, and per business process counting what is under it), the named stakeholder outside the project team who sees and answers only what is put to them, an agent that may ask and
- * may not answer, reopening, the thread that is never changed, withdrawing, and what each role is refused. Runs after structure.php on the same database.
+ * Proof — the question board (db/026, db/027; docs/build-specs/stakeholder-questions.md §8): anyone who signs in posts a question with nothing but its words and anyone responds; the
+ * question stays open until its asker or a lead marks the response that settled it; an agent posts and responds and never marks; the lists of open and answered questions (all, and
+ * per business process); reopening, the thread that is never changed, withdrawing, what each role is refused, and the board from a terminal. Runs after structure.php on the same database.
  * The cast: Priya (26, requester — the stakeholder), Marco (27, support — the developer), Lena (28, lead), Colin (29, collaborator), Frontline (40, an agent).
  */
 require dirname(__DIR__) . '/phase3/slice3/lib.php';
@@ -13,13 +13,13 @@ $thread = static fn (int $id): array => q('SELECT kind, body, given_by_name, cre
 
 echo "1. the menu and who may open it\n";
 $r = page($marco, '/');
-ok(preg_match('/id="nav-backlog".*id="nav-questions".*id="nav-sprints"/s', $r['body']) === 1 && str_contains($r['body'], 'Stakeholder questions'), 'Projects has Stakeholder questions, after Backlog');
-ok(!str_contains(page($priya, '/')['body'], 'nav-questions') && !str_contains(page($priya, '/')['body'], 'nav-my-questions'), 'a requester nobody has asked has no questions item');
-$r = page($marco, '/projects/questions/');
-ok($r['code'] === 200 && str_contains($r['body'], 'id="stakeholder-questions-empty"') && str_contains($r['body'], 'id="stakeholder-questions-ask-btn"'), 'the empty list says what a stakeholder question is; support has Ask a question');
-$r = page($colin, '/projects/questions/');
-ok($r['code'] === 200 && !str_contains($r['body'], 'stakeholder-questions-ask-btn') && page($colin, '/projects/questions/new')['code'] === 403, 'a collaborator reads the list and may not ask');
-ok(act($colin, '/projects/questions/save.php', ['question' => 'SMOKE mine'])[0] === 403 && act($priya, '/projects/questions/save.php', ['question' => 'SMOKE mine'])[0] === 403, 'nor a requester: 403');
+ok(preg_match('/id="nav-kb".*id="nav-questions".*<label>Projects<\/label>/s', $r['body']) === 1 && str_contains($r['body'], 'Open questions') && !str_contains($r['body'], 'Stakeholder questions'), 'Help has Open questions, after the knowledge base; Projects no longer lists it');
+$r = page($priya, '/');
+ok(str_contains($r['body'], 'id="nav-questions"') && !str_contains($r['body'], '<label>Projects</label>'), 'a requester has it too, and still no Projects section');
+$r = page($priya, '/projects/questions/');
+ok($r['code'] === 200 && str_contains($r['body'], 'id="stakeholder-questions-empty"') && str_contains($r['body'], 'id="stakeholder-questions-ask-btn"'), 'the empty board says what it is for; a requester has Ask a question');
+ok(page($colin, '/projects/questions/new')['code'] === 200 && page($priya, '/projects/questions/new')['code'] === 200, 'a collaborator and a requester open the form');
+ok(!str_contains(page($ext, '/')['body'], 'nav-questions') && page($ext, '/projects/questions/new')['code'] === 403 && act($ext, '/projects/questions/save.php', ['question' => 'SMOKE mine'])[0] === 403, 'an invited external has no board: no menu item, 403 to ask');
 
 echo "2. asking takes one field\n";
 $since = last_activity_id();
@@ -61,38 +61,57 @@ ok(array_column($d['questions'], 'question_id') === [$q1], 'no process: the one 
 ok(array_column($d['questions'], 'question_id') === [$q2] && array_column($d2['questions'], 'question_id') === [$q2] && $d3['questions'] === [] && array_column($d4['questions'], 'question_id') === [$q1], 'for an expert, for Priya, asked by me (Lena: none), and by its words');
 $r = page($marco, '/projects/questions/');
 ok(str_contains($r['body'], 'id="stakeholder-question-row-' . $q2 . '"') && str_contains($r['body'], 'SMOKE Pay vendors › SMOKE Match invoices') && str_contains($r['body'], 'for ' . one('SELECT display_name FROM members WHERE id = 26') . ' (a subject matter expert)') && str_contains($r['body'], 'No process'), 'a row names the process path, who it is for, or "No process"');
+ok(str_contains($r['body'], 'no response yet'), 'and says nobody has responded yet');
 
-echo "4. the stakeholder outside the project team\n";
-$r = page($priya, '/');
-ok(str_contains($r['body'], 'id="nav-my-questions"') && str_contains($r['body'], 'Questions for me') && !str_contains($r['body'], '<label>Projects</label>'), 'Priya, asked by name, has Questions for me under Help — and still no Projects section');
+echo "4. anyone responds; the asker says what settled it\n";
 [$c, $d] = screen($priya, '/projects/questions/');
-ok($c === 200 && array_column($d['questions'], 'question_id') === [$q2] && $d['sees_all'] === false && $d['counts']['open'] === 1, 'her list holds the one question put to her');
-[$c, $d] = screen($priya, '/projects/questions/?state=all&process=none');
-ok($d['questions'] === [], 'no filter shows her the others');
+ok($c === 200 && array_column($d['questions'], 'question_id') === [$q1, $q2, $q3] && $d['sees_all'] === true && $d['can_ask'] === true, 'Priya, a requester, sees the whole board');
 $r = page($priya, '/projects/questions/' . $q2);
-ok($r['code'] === 200 && str_contains($r['body'], 'id="stakeholder-question-answer-btn"') && str_contains($r['body'], 'Seen on the Acme invoice') && !str_contains($r['body'], '/projects/processes/') && !str_contains($r['body'], 'stakeholder-question-edit-btn') && !str_contains($r['body'], 'stakeholder-question-withdraw'),
-    'she opens it and may answer; the process is named, not linked; nothing to edit or withdraw');
-ok(page($priya, '/projects/questions/' . $q1)['code'] === 404 && act($priya, '/projects/questions/answer.php', ['stakeholder_question' => $q1, 'answer' => 'x'])[0] === 404 && page($ext, '/projects/questions/' . $q2)['code'] === 404, 'a question not put to her is not found — to read or to answer; nor hers to someone else');
+ok($r['code'] === 200 && str_contains($r['body'], 'id="stakeholder-question-answer-btn"') && str_contains($r['body'], 'Seen on the Acme invoice') && !str_contains($r['body'], '/projects/processes/') && !str_contains($r['body'], 'stakeholder-question-edit-btn') && !str_contains($r['body'], 'stakeholder-question-withdraw')
+    && !str_contains($r['body'], 'stakeholder-question-field-settles'), 'she opens one and may respond; the process is named, not linked; nothing to edit, withdraw or mark answered');
+ok(page($priya, '/projects/questions/' . $q1)['code'] === 200 && page($ext, '/projects/questions/' . $q2)['code'] === 404 && act($ext, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => 'x'])[0] === 404, 'she reads the others too; to an invited external none exists');
 [$c, $b] = act($priya, '/projects/questions/follow-up.php', ['stakeholder_question' => $q2, 'follow_up' => 'Which invoice — the one of the 3rd?']);
 ok($c === 200 && $row($q2)['state'] === 'open' && $thread($q2)[0]['kind'] === 'follow_up', 'she asks back: a follow-up, and it stays open');
 [$c, $b] = act($priya, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => '']);
-ok($c === 422 && isset(fields($b)['answer']), 'an empty answer: 422');
+ok($c === 422 && isset(fields($b)['answer']), 'an empty response: 422');
 $since = last_activity_id();
 [$c, $b] = act($priya, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => "Freight goes to landed cost.\nIt is spread over the lines by weight."]);
 $r2 = $row($q2);
-ok($c === 200 && $r2['state'] === 'answered' && (int) $r2['answered_by'] === 26 && $r2['answered_at'] !== null && count(activity('stakeholder_question.answer', $since)) === 1, 'stakeholder_question_answer: answered by Priya; logged');
+$e2 = (int) one("SELECT max(id) FROM stakeholder_question_entries WHERE question_id = :q AND kind = 'answer'", ['q' => $q2]);
+ok($c === 200 && $r2['state'] === 'open' && $r2['answered_at'] === null && $e2 > 0 && count(activity('stakeholder_question.answer', $since)) === 1, 'stakeholder_question_answer: Priya responds and the question stays open; logged');
+[$c, $b] = act($colin, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => 'I think it is an expense.']);
+$e2b = (int) one("SELECT max(id) FROM stakeholder_question_entries WHERE question_id = :q AND kind = 'answer'", ['q' => $q2]);
+[$c2, $d] = screen($marco, '/projects/questions/' . $q2);
+ok($c === 200 && $d['question']['responses'] === 2 && $d['question']['answer'] === null && $d['may']['resolve'] === true, 'a second person responds: 2 responses, still open; its asker may say which settled it');
+ok(act($priya, '/projects/questions/resolve.php', ['stakeholder_question' => $q2, 'entry' => $e2])[0] === 403 && act($priya, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => 'x', 'settles' => 'yes'])[0] === 403
+    && $row($q2)['state'] === 'open', 'someone who did not ask may not mark it answered — by the button or with a response: 403');
+ok(act($marco, '/projects/questions/resolve.php', ['stakeholder_question' => $q2])[0] === 422 && act($marco, '/projects/questions/resolve.php', ['stakeholder_question' => $q2, 'entry' => 999999])[0] === 422, 'marking needs a response of this question: 422');
+$r = page($marco, '/projects/questions/' . $q2);
+ok(str_contains($r['body'], 'id="stakeholder-question-resolve-btn-' . $e2 . '"') && str_contains($r['body'], 'id="stakeholder-question-resolve-btn-' . $e2b . '"') && str_contains($r['body'], 'id="stakeholder-question-field-settles"'), 'the asker has "This answers it" on each response, and "This settles it" on his own');
+$since = last_activity_id();
+[$c, $b] = act($marco, '/projects/questions/resolve.php', ['stakeholder_question' => $q2, 'entry' => $e2]);
+$r2 = $row($q2);
+ok($c === 200 && $r2['state'] === 'answered' && (int) $r2['answer_entry_id'] === $e2 && (int) $r2['answered_by'] === 26 && (int) $r2['resolved_by'] === 27 && $r2['answered_at'] !== null && count(activity('stakeholder_question.resolve', $since)) === 1,
+    'stakeholder_question_resolve: Marco marks Priya\'s response as the answer; logged');
 [$c, $d] = screen($priya, '/projects/questions/' . $q2);
-ok(($d['question']['answer']['by'] ?? '') !== '' && str_contains((string) $d['question']['answer']['body'], 'landed cost') && count($d['thread']) === 2 && $d['may']['reopen'] === false, 'the question carries its standing answer; the thread has the follow-up and the answer');
+ok(($d['question']['answer']['by'] ?? '') !== '' && str_contains((string) $d['question']['answer']['body'], 'landed cost') && $d['question']['answer']['entry_id'] === $e2 && count($d['thread']) === 3 && $d['may']['reopen'] === false,
+    'the question carries the chosen answer; the thread has the follow-up and both responses');
+ok(act($marco, '/projects/questions/resolve.php', ['stakeholder_question' => $q2, 'entry' => $e2])[0] === 422, 'the response that is already the answer is not chosen again: 422');
 
-echo "5. an agent asks; a person answers\n";
+echo "5. an agent posts and responds; a person says what answered it\n";
 kernel_state(function ($s) { $s['facts']['902'] = ['valid' => true, 'is_agent' => true, 'member_id' => 40, 'run_id' => 902, 'request_id' => 'req-run-902', 'trigger' => 'duty', 'endpoints' => [['name' => 'Records MCP']]]; return $s; });
 [$tok, $relay] = run_token(40, 902);
 $H = ['X-Action-Token: ' . $tok, 'X-Action-Relay: ' . $relay];
 [$c, $b] = act_token('/projects/questions/save.php', ['question' => 'SMOKE What is a "bill and hold" order?', 'business_process' => $bpTop], $H);
 $q4 = (int) ($b['record_id'] ?? 0);
-ok($c === 200 && $q4 > 0 && (int) $row($q4)['asked_by'] === 40, 'the agent, under a run token, files a question');
-[$c, $b] = act_token('/projects/questions/answer.php', ['stakeholder_question' => $q1, 'answer' => 'Packing material.'], $H);
-ok($c === 403 && $row($q1)['state'] === 'open', 'and is refused the answer: 403');
+ok($c === 200 && $q4 > 0 && (int) $row($q4)['asked_by'] === 40, 'the agent, under a run token, posts a question');
+[$c, $b] = act_token('/projects/questions/answer.php', ['stakeholder_question' => $q1, 'answer' => 'SMOKE Packing material that protects the load.'], $H);
+$e1 = (int) one("SELECT max(id) FROM stakeholder_question_entries WHERE question_id = :q AND kind = 'answer'", ['q' => $q1]);
+[$c2, $d] = screen($marco, '/projects/questions/' . $q1);
+ok($c === 200 && $row($q1)['state'] === 'open' && ($d['thread'][0]['agent'] ?? false) === true, 'and responds to one: the question stays open, the response is an agent\'s');
+ok(str_contains(page($marco, '/projects/questions/' . $q1)['body'], 'id="stakeholder-question-entry-' . $e1 . '-agent"') && str_contains(page($marco, '/projects/questions/' . $q4)['body'], '(an agent)'), 'the page labels the agent\'s response and the agent\'s question');
+ok(act_token('/projects/questions/resolve.php', ['stakeholder_question' => $q4, 'entry' => $e1], $H)[0] === 403 && act_token('/projects/questions/answer.php', ['stakeholder_question' => $q4, 'answer' => 'x', 'settles' => 'yes'], $H)[0] === 403
+    && $row($q4)['state'] === 'open', 'it is refused marking a question answered, even its own: 403');
 
 echo "6. answered, per business process, and on the tree\n";
 [$c, $d] = screen($marco, '/projects/questions/?state=answered');
@@ -105,11 +124,11 @@ ok($c === 200 && $states === [$q3 => 'open', $q4 => 'open', $q2 => 'answered'], 
 ok(count(array_filter($d['history'], static fn (array $h): bool => str_contains($h['what'], 'Question ') && str_contains($h['what'], ' answered') && $h['under'] === 'SMOKE Match invoices')) === 1
     && count(array_filter($d['history'], static fn (array $h): bool => str_contains($h['what'], ' asked: SMOKE Who approves'))) === 1, 'its history has the question asked, and the answer under the process below');
 $r = page($lena, '/projects/processes/' . $bpTop);
-ok(str_contains($r['body'], 'Stakeholder questions (2 open, 1 answered)') && str_contains($r['body'], 'id="business-process-questions-open"') && str_contains($r['body'], 'id="business-process-questions-answered"') && str_contains($r['body'], 'id="business-process-question-' . $q2 . '"')
+ok(str_contains($r['body'], 'Questions (2 open, 1 answered)') && str_contains($r['body'], 'id="business-process-questions-open"') && str_contains($r['body'], 'id="business-process-questions-answered"') && str_contains($r['body'], 'id="business-process-question-' . $q2 . '"')
     && preg_match('/id="business-process-tile-questions-n">2</', $r['body']) === 1 && str_contains($r['body'], 'id="business-process-question-ask"'), 'the card lists open and answered; the tile counts 2 open; Ask is there');
 $r = page($lena, '/projects/processes/' . $bpSub);
-ok(str_contains($r['body'], 'Stakeholder questions (0 open, 1 answered)') && !str_contains($r['body'], 'id="business-process-question-' . $q3 . '"'), 'the process under it counts only its own');
-ok(!str_contains(page($colin, '/projects/processes/' . $bpTop)['body'], 'business-process-question-ask'), 'a collaborator sees the card without Ask');
+ok(str_contains($r['body'], 'Questions (0 open, 1 answered)') && !str_contains($r['body'], 'id="business-process-question-' . $q3 . '"'), 'the process under it counts only its own');
+ok(str_contains(page($colin, '/projects/processes/' . $bpTop)['body'], 'business-process-question-ask'), 'a collaborator sees the card, with Ask');
 $r = page($marco, '/projects/structure/');
 ok(preg_match('/id="structure-process-' . $bpTop . '-questions"[^>]*><i[^>]*><\/i> 2</', $r['body']) === 1 && !str_contains($r['body'], 'id="structure-process-' . $bpSub . '-questions"'), 'the tree marks the process with 2 open questions, and not the one with none open');
 
@@ -120,13 +139,17 @@ ok($c === 403, 'a collaborator who did not ask may not ask again: 403');
 ok($c === 422 && isset(fields($b)['follow_up']), 'asking again needs what is still open: 422');
 [$c, $b] = act($marco, '/projects/questions/reopen.php', ['stakeholder_question' => $q2, 'follow_up' => 'And duty — the same account?']);
 $r2 = $row($q2);
-ok($c === 200 && $r2['state'] === 'open' && $r2['answered_at'] === null && array_column($thread($q2), 'kind') === ['follow_up', 'answer', 'reopened'], 'stakeholder_question_reopen: open again; the earlier answer stays in the thread');
+ok($c === 200 && $r2['state'] === 'open' && $r2['answered_at'] === null && $r2['answer_entry_id'] === null && array_column($thread($q2), 'kind') === ['follow_up', 'answer', 'answer', 'reopened'], 'stakeholder_question_reopen: open again, with no answer chosen; the responses stay in the thread');
 ok(act($marco, '/projects/questions/reopen.php', ['stakeholder_question' => $q2, 'follow_up' => 'again'])[0] === 422, 'an open question cannot be asked again: 422');
 [$c, $b] = act($colin, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => 'Duty too.', 'given_by' => 'Dana of Accounting']);
+$e2c = (int) one("SELECT max(id) FROM stakeholder_question_entries WHERE question_id = :q AND kind = 'answer'", ['q' => $q2]);
+ok($c === 200 && $row($q2)['state'] === 'open', 'a collaborator records what Dana said: a response, and it stays open');
+[$c, $b] = act($lena, '/projects/questions/resolve.php', ['stakeholder_question' => $q2, 'entry' => $e2c]);
 [$c2, $d] = screen($marco, '/projects/questions/' . $q2);
-ok($c === 200 && $d['question']['answer']['by'] === 'Dana of Accounting' && $d['question']['answer']['body'] === 'Duty too.' && (int) $row($q2)['answered_by'] === 29, 'a collaborator records the answer Dana gave: it stands in her name, recorded by Colin');
+ok($c === 200 && $d['question']['answer']['by'] === 'Dana of Accounting' && $d['question']['answer']['body'] === 'Duty too.' && (int) $row($q2)['answered_by'] === 29 && (int) $row($q2)['resolved_by'] === 28, 'a lead marks it: the answer stands in Dana\'s name, recorded by Colin');
 $r = page($marco, '/projects/questions/' . $q2);
-ok(str_contains($r['body'], '(recorded by') && str_contains($r['body'], 'Freight goes to landed cost.') && str_contains($r['body'], 'id="stakeholder-question-reopen-btn"') && str_contains($r['body'], 'id="stakeholder-question-answer-again"'), 'the page shows the standing answer, the thread, Ask again and a better answer');
+ok(str_contains($r['body'], '(recorded by') && str_contains($r['body'], 'Freight goes to landed cost.') && str_contains($r['body'], 'id="stakeholder-question-reopen-btn"') && str_contains($r['body'], 'id="stakeholder-question-entry-' . $e2c . '-chosen"')
+    && str_contains($r['body'], 'id="stakeholder-question-resolve-btn-' . $e2 . '"'), 'the page shows the answer, every response, Ask again, and "Make this the answer" on the others');
 ok((int) one("SELECT has_table_privilege('helpdesk_rw', 'stakeholder_question_entries', 'UPDATE')::int + has_table_privilege('helpdesk_rw', 'stakeholder_question_entries', 'DELETE')::int + has_table_privilege('helpdesk_rw', 'stakeholder_questions', 'DELETE')::int") === 0,
     'the application cannot change or remove a line of the thread, nor delete a question');
 
@@ -148,12 +171,12 @@ ok(array_column($d['questions'], 'question_id') === [$q5], '"For me" finds what 
 [$c, $b] = act($marco, '/projects/questions/withdraw.php', ['stakeholder_question' => $q3, 'note' => 'Found it in the manual.']);
 ok($c === 200 && $row($q3)['state'] === 'withdrawn' && $thread($q3) === [['kind' => 'withdrawn', 'body' => 'Found it in the manual.', 'given_by_name' => null, 'created_by' => 27]], 'stakeholder_question_withdraw: its asker withdraws it, with why');
 ok(act($marco, '/projects/questions/withdraw.php', ['stakeholder_question' => $q2])[0] === 403 && act($lena, '/projects/questions/withdraw.php', ['stakeholder_question' => $q2])[0] === 200 && $row($q2)['answered_at'] === null, 'an answered question is withdrawn by a lead only');
-ok(act($lena, '/projects/questions/withdraw.php', ['stakeholder_question' => $q2])[0] === 422 && act($colin, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => 'x'])[0] === 422, 'withdrawn: not again, and it takes no answer: 422');
+ok(act($lena, '/projects/questions/withdraw.php', ['stakeholder_question' => $q2])[0] === 422 && act($colin, '/projects/questions/answer.php', ['stakeholder_question' => $q2, 'answer' => 'x'])[0] === 422 && $row($q2)['answer_entry_id'] === null, 'withdrawn: not again, and it takes no response: 422');
 [$c, $d] = screen($marco, '/projects/questions/');
 [$c2, $d2] = screen($marco, '/projects/questions/?state=all');
 ok(array_column($d['questions'], 'question_id') === [$q1, $q4, $q5] && count($d2['questions']) === 5 && $d2['counts']['withdrawn'] === 2, 'withdrawn questions leave Open and Answered and stay under All');
 $r = page($lena, '/projects/processes/' . $bpTop);
-ok(str_contains($r['body'], 'Stakeholder questions (2 open, 0 answered)') && !str_contains($r['body'], 'id="business-process-question-' . $q3 . '"'), 'the dashboard no longer lists them');
+ok(str_contains($r['body'], 'Questions (2 open, 0 answered)') && !str_contains($r['body'], 'id="business-process-question-' . $q3 . '"'), 'the dashboard no longer lists them');
 
 echo "9. from a backlog item and a ticket\n";
 [$c, $b] = act($priya, '/tickets/save.php', ['for' => 'backlog', 'subject' => 'SMOKE invoices need a freight line', 'body' => 'x', 'business_process' => $bpSub]);
@@ -169,11 +192,35 @@ $q6 = (int) $b['record_id'];
 ok($c === 200 && str_starts_with((string) ($b['location'] ?? ''), '/projects/backlog/' . $item) && (int) $row($q6)['backlog_item_id'] === $item && (int) $row($q6)['ticket_id'] === $k, 'filed, and the developer lands back on the item');
 ok(str_contains(page($marco, '/projects/backlog/' . $item)['body'], 'id="backlog-item-question-' . $q6 . '"'), 'the item lists its question');
 $r = page($marco, '/tickets/' . $k);
-ok(str_contains($r['body'], 'id="ticket-question-' . $q6 . '"') && str_contains($r['body'], 'id="ticket-question-ask-btn"'), 'the ticket names it for the project team, with Ask a stakeholder');
-ok(!str_contains(page($priya, '/tickets/' . $k)['body'], 'ticket-question'), 'and not for its requester');
+ok(str_contains($r['body'], 'id="ticket-question-' . $q6 . '"') && str_contains($r['body'], 'id="ticket-question-ask-btn"'), 'the ticket names it, with Ask a question');
+ok(str_contains(page($priya, '/tickets/' . $k)['body'], 'id="ticket-question-' . $q6 . '"'), 'for its requester too');
 [$c, $d] = screen($marco, '/projects/questions/' . $q6);
 [$c2, $d2] = screen($colin, '/projects/questions/' . $q6);
 ok(($d['question']['ticket']['ticket_id'] ?? 0) === $k && $d2['question']['ticket'] === null && ($d2['question']['backlog_item']['backlog_item_id'] ?? 0) === $item, 'the ticket is named to those who may see it; a collaborator sees the item only');
 ok(act($marco, '/projects/questions/save.php', ['question' => 'x', 'ticket' => 999999])[0] === 422 && page($marco, '/projects/questions/999999')['code'] === 404, 'a ticket that is not there: 422; a question that is not there: 404');
+[$c, $b] = act($priya, '/projects/questions/save.php', ['question' => 'SMOKE Can a requester link a backlog item?', 'backlog_item' => $item]);
+ok($c === 422 && isset(fields($b)['backlog_item']), 'someone outside the project team does not name a backlog item: 422');
+
+echo "10. one step: the asker responds and settles it\n";
+[$c, $b] = act($marco, '/projects/questions/answer.php', ['stakeholder_question' => $q6, 'answer' => 'No: freight is not taxed here.', 'given_by' => 'Dana of Accounting', 'settles' => 'yes']);
+$r6 = $row($q6);
+ok($c === 200 && $r6['state'] === 'answered' && (int) $r6['resolved_by'] === 27 && $r6['answer_entry_id'] !== null, 'the asker records what he was told and marks it answered in one step');
+
+echo "11. from a terminal\n";
+$mail = (string) one('SELECT email FROM members WHERE id = 27');
+$run = static function (string $args) use ($mail): array { exec('php ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/question') . ' ' . $args . ' --as=' . escapeshellarg($mail) . ' 2>&1', $out, $code); return [$code, implode("\n", $out)]; };
+$since = last_activity_id();
+[$code, $out] = $run('ask ' . escapeshellarg('SMOKE terminal: what does "RMA" stand for here?') . ' --detail=' . escapeshellarg('Seen in the returns screen.') . ' --agent=' . escapeshellarg('Claude Code'));
+$q7 = (int) one("SELECT id FROM stakeholder_questions WHERE question LIKE 'SMOKE terminal:%'");
+$r7 = $q7 > 0 ? $row($q7) : [];
+ok($code === 0 && str_contains($out, 'Posted ' . ($r7['number'] ?? '?')) && (int) $r7['asked_by'] === 27 && $r7['asked_agent_name'] === 'Claude Code' && $r7['detail'] === 'Seen in the returns screen.' && count(activity('stakeholder_question.ask', $since)) === 1,
+    'bin/question ask: posted for Marco by an agent, with its address printed; logged');
+ok(str_contains(page($priya, '/projects/questions/' . $q7)['body'], 'Claude Code (an agent, for '), 'the board says an agent asked it, and for whom');
+[$code, $out] = $run('respond ' . $r7['number'] . ' ' . escapeshellarg('Return merchandise authorization.'));
+[$code2, $out2] = $run('show ' . $r7['number']);
+[$code3, $out3] = $run('list');
+ok($code === 0 && $code2 === 0 && str_contains($out2, 'Return merchandise authorization.') && $code3 === 0 && str_contains($out3, $r7['number']) && str_contains($out3, '1 response') && $row($q7)['state'] === 'open', 'respond, show and list: the response is there and the question stays open');
+exec('php ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/question') . ' ask ' . escapeshellarg('SMOKE nobody') . ' --as=nobody@example.invalid 2>&1', $o, $code);
+ok($code === 1 && (int) one("SELECT count(*) FROM stakeholder_questions WHERE question = 'SMOKE nobody'") === 0, 'someone Help Desk does not know posts nothing');
 kernel_state(function ($s) { unset($s['facts']); return $s; });
 finish();

@@ -1,10 +1,10 @@
-<?php /** The stakeholder questions (screen `stakeholder-questions`). Data: rows, filters, counts (state => n, all), page, more, query, all (sees every question; else only theirs), canAsk, processes, people, tz, here, notice */
+<?php /** The board of open questions (screen `stakeholder-questions`). Data: rows, filters, counts (state => n, all), page, more, query, all (sees every question; else only theirs), canAsk, processes, people, tz, here, notice */
 $base = '/projects/questions/';
 $pageUrl = static fn (int $p): string => $base . '?' . http_build_query($query + ['page' => $p]);
 $tabUrl = static function (string $s) use ($query, $base): string { $q = array_diff_key($query, ['state' => 1]) + ($s === 'open' ? [] : ['state' => $s]); return $base . ($q === [] ? '' : '?' . http_build_query($q)); };
 $ago = static function (string $ts): string { $d = max(0, time() - strtotime($ts)); return $d < 3600 ? 'under an hour' : ($d < 86400 ? (int) floor($d / 3600) . ' h' : (int) floor($d / 86400) . ' day' . ((int) floor($d / 86400) === 1 ? '' : 's')); };
-$title = $all ? 'Stakeholder questions' : 'Questions for me'; ?>
-<?= view('shared/header.php', ['id' => 'stakeholder-questions', 'title' => $title, 'crumbs' => $all ? [['Home', '/'], ['Projects', null], [$title, null]] : [['Home', '/'], [$title, null]],
+$title = $all ? 'Open questions' : 'Questions for me'; ?>
+<?= view('shared/header.php', ['id' => 'stakeholder-questions', 'title' => $title, 'crumbs' => [['Home', '/'], [$title, null]],
     'action' => $canAsk ? hx_link(with_back('/projects/questions/new' . (is_int($filters['process']) ? '?process=' . $filters['process'] : ''), $here), '<i class="feather-help-circle me-1"></i>Ask a question', 'btn btn-primary btn-touch', 'id="stakeholder-questions-ask-btn"') : '']) ?>
 <div class="main-content" id="stakeholder-questions-content">
     <?= view('shared/notice.php', ['notice' => $notice]) ?>
@@ -31,8 +31,8 @@ $title = $all ? 'Stakeholder questions' : 'Questions for me'; ?>
         <div class="empty-state" id="stakeholder-questions-empty">
             <span class="avatar-text avatar-lg rounded"><i class="feather-help-circle"></i></span>
             <div><div class="fw-semibold"><?= $filters['state'] === 'open' ? 'No open questions here' : 'No questions here' ?></div>
-                <div class="fs-12 text-muted"><?= $all ? 'A stakeholder question is something a developer needs to ask the system owner, a business process owner or an expert — filed here so the work does not stop, and answered later.' . ($canAsk ? ' Press Ask a question.' : '')
-                    : 'Questions the project team puts to you by name wait here for your answer.' ?></div></div>
+                <div class="fs-12 text-muted"><?= $all ? 'Anything you need to know and do not want to stop for goes here: post it and carry on. Anyone who knows responds, and you mark the response that settled it. Press Ask a question.'
+                    : 'Questions put to you by name wait here for your response.' ?></div></div>
         </div>
     </div></div>
     <?php else: ?>
@@ -42,7 +42,8 @@ $title = $all ? 'Stakeholder questions' : 'Questions for me'; ?>
             <span class="badge bg-soft-<?= e($stateColor) ?> text-<?= e($stateColor) ?>" id="stakeholder-question-row-<?= $qid ?>-state"><?= e($stateLabel) ?></span>
             <div class="flex-grow-1 min-w-0">
                 <div class="text-break"><span class="fs-12 text-muted me-1"><?= e($r['number']) ?></span><?= hx_link(with_back($base . $qid, $here), e($r['question']), 'text-dark fw-semibold', 'id="stakeholder-question-row-link-' . $qid . '"') ?></div>
-                <div class="fs-12 text-muted text-break"><?= e(implode(' · ', array_filter([$r['business_process'] ?? 'No process', 'for ' . question_for_words($r, true), $r['asked_by_name'] !== null ? 'asked by ' . $r['asked_by_name'] : null]))) ?></div>
+                <div class="fs-12 text-muted text-break"><?= e(implode(' · ', array_filter([$r['business_process'] ?? 'No process', 'for ' . question_for_words($r, true), $r['asked_by_name'] !== null || $r['asked_agent_name'] !== null ? 'asked by ' . question_author_words($r['asked_by_name'], $r['asked_by_kind'], $r['asked_agent_name']) : null,
+                    $r['responses'] === 0 ? 'no response yet' : $r['responses'] . ' response' . ($r['responses'] === 1 ? '' : 's')]))) ?></div>
                 <?php if ($r['state'] === 'answered' && $r['answer'] !== null): ?><div class="fs-12 text-break mt-1" id="stakeholder-question-row-<?= $qid ?>-answer"><i class="feather-corner-down-right text-success me-1"></i><?= e(excerpt($r['answer'], 160)) ?></div><?php endif; ?>
             </div>
             <span class="fs-12 text-muted text-nowrap" id="stakeholder-question-row-<?= $qid ?>-when"><?= $r['state'] === 'open' ? 'waiting ' . e($ago($r['created_at'])) : ($r['state'] === 'answered' ? 'answered ' . e(format_ts($r['answered_at'], $tz, 'M j')) : e(format_ts($r['updated_at'], $tz, 'M j'))) ?></span>

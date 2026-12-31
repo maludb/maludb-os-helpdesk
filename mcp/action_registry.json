@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-28T19:32:04+00:00",
+    "generated_at": "2026-12-31T16:11:50+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -523,7 +523,7 @@
             "screen": "stakeholder-questions",
             "url": "/projects/questions/",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "the questions put to the system owner, a business process owner or an expert — open (longest waiting first), answered, or all; someone without Projects sees the ones put to them by name and the ones they asked",
+            "when": "the board of open questions anyone may post and anyone may respond to — open (longest waiting first), answered, or all",
             "params": [
                 "state",
                 "process",
@@ -540,7 +540,7 @@
             "screen": "stakeholder-question-view",
             "url": "/projects/questions/{id}",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "one stakeholder question: who it is for, what the asker was working on, the standing answer and the whole thread (also open to the person it is put to and the one who asked it)",
+            "when": "one question of the board: who it is for, what the asker was working on, the response chosen as its answer and every response",
             "params": [],
             "built": true,
             "stub": false
@@ -549,7 +549,7 @@
             "screen": "stakeholder-question-add",
             "url": "/projects/questions/new",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "to file a question for a stakeholder without stopping work — only the question itself is needed",
+            "when": "to post a question on the board without stopping work — only the question itself is needed",
             "params": [
                 "process",
                 "item",
@@ -562,7 +562,7 @@
             "screen": "stakeholder-question-edit",
             "url": "/projects/questions/{id}/edit",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "to change an open stakeholder question: its words, detail, business process and who it is for",
+            "when": "to change an open question of the board: its words, detail, business process and who it is for",
             "params": [],
             "built": true,
             "stub": false
@@ -582,7 +582,7 @@
             "screen": "business-process-view",
             "url": "/projects/processes/{id}",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered stakeholder questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
+            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
             "params": [
                 "tickets"
             ],
@@ -4015,7 +4015,7 @@
             "confirm": false,
             "approval": null,
             "log_event": "stakeholder_question.ask",
-            "who": "work",
+            "who": "member",
             "built": true
         },
         "stakeholder_question_update": {
@@ -4094,22 +4094,51 @@
                     "name": "answer",
                     "required": true,
                     "repeated": false,
-                    "hint": "the words"
+                    "hint": "the words of the response"
                 },
                 {
                     "name": null,
-                    "note": "given_by (the name of whoever gave the answer"
+                    "note": "given_by (the name of whoever said it"
                 },
                 {
                     "name": null,
                     "note": "when it is recorded for them)"
+                },
+                {
+                    "name": null,
+                    "note": "a person only)"
+                }
+            ],
+            "undo": null,
+            "confirm": false,
+            "approval": null,
+            "log_event": "stakeholder_question.answer",
+            "who": "member",
+            "built": true
+        },
+        "stakeholder_question_resolve": {
+            "action": "stakeholder_question_resolve",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/questions/resolve.php",
+            "params": [
+                {
+                    "name": "stakeholder_question",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "entry",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "the id of the response that settled it"
                 }
             ],
             "undo": "stakeholder_question_reopen",
             "confirm": false,
             "approval": null,
-            "log_event": "stakeholder_question.answer",
-            "who": "member",
+            "log_event": "stakeholder_question.resolve",
+            "who": "own or lead",
             "built": true
         },
         "stakeholder_question_reopen": {

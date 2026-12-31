@@ -38,7 +38,7 @@ $processes = static function (array $rows) use ($form, $node, $reveal, $plural, 
             . ($gone ? '<span class="badge bg-soft-secondary text-secondary">Archived</span>' : '')
             . ($bp['description'] !== null ? '<i class="feather-file-text text-muted fs-12" title="It has a description"></i>' : '')
             . '<span class="tree-counts" id="structure-process-' . $pid . '-counts">' . ($mine !== [] ? $plural(count($mine), 'process') . ' · ' : '') . $plural((int) $bp['ticket_count'], 'ticket') . ' · ' . $plural((int) $bp['test_case_count'], 'test case') . '</span>'
-            . (($openQuestions[$pid] ?? 0) > 0 ? '<span class="badge bg-soft-warning text-warning" id="structure-process-' . $pid . '-questions" title="Open stakeholder questions"><i class="feather-help-circle"></i> ' . (int) $openQuestions[$pid] . '</span>' : '')
+            . (($openQuestions[$pid] ?? 0) > 0 ? '<span class="badge bg-soft-warning text-warning" id="structure-process-' . $pid . '-questions" title="Open questions"><i class="feather-help-circle"></i> ' . (int) $openQuestions[$pid] . '</span>' : '')
             . '<span class="tree-actions">' . ($manageProcesses && !$gone ? $reveal('structure-process-' . $pid . '-child-form', 'plus', 'Add a process under ' . $bp['name'], 'structure-process-' . $pid . '-child-btn') : '') . '</span>';
         $body = '';
         if ($manageProcesses && !$gone) {

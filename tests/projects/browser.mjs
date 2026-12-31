@@ -150,6 +150,7 @@ await phone.goto(B + '/projects/questions/');
 await Promise.all([phone.waitForURL(/\/projects\/questions\/\d+/), phone.click('#stakeholder-questions-list a:has-text("SMOKE browser: what is dunnage")')]);
 ok(await phone.isVisible('#stakeholder-question-answer-btn') && await fits(phone), 'on a phone: the question with Answer it, inside the screen');
 await phone.fill('#stakeholder-question-field-answer', 'SMOKE Packing material that protects the load. It is an expense, not inventory.');
+await phone.check('#stakeholder-question-field-settles');
 await Promise.all([phone.waitForURL(/notice=answered/), phone.click('#stakeholder-question-answer-btn')]);
 ok((await phone.textContent('#stakeholder-question-state')).trim() === 'Answered' && (await phone.textContent('#stakeholder-question-answer-words')).includes('Packing material') && await phone.isVisible('#stakeholder-question-reopen-btn') && await fits(phone),
   'answered: the answer stands above the thread, with Ask again');

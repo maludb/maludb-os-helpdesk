@@ -1,0 +1,119 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+/**
+ * The question board from a terminal (db/027; docs/build-specs/stakeholder-questions.md §8): a developer — or a coding agent working for one — posts a question and carries on.
+ *   bin/question ask "The invoice says dunnage. What is it?" [--detail="…"] [--process=<id>] [--for=<member id>] [--agent[="Claude Code"]]
+ *   bin/question respond SQ-1001 "Packing material; it is an expense." [--agent[=…]]
+ *   bin/question list [--answered | --all] [--q=words]
+ *   bin/question show SQ-1001
+ * Who is writing: --as=<email or member id>, else $HELPDESK_AS, else `git config user.email` — an active Help Desk member holding questions.use. --agent says an agent wrote the words
+ * on that person's behalf; the board labels them as an agent's. Marking a question answered is a person's act, in the browser. Runs on the application's server, as a user who may
+ * read config/.env. Every write is logged (source `cron`, as all command-line work, with via = terminal).
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once dirname(__DIR__) . '/app/features/projects/handler.php';
+$fail = static function (string $words, int $code = 1): never {
+    fwrite(STDERR, $words . "\n");
+    exit($code);
+};
+$opts = [];
+$args = [];
+foreach (array_slice($argv, 1) as $a) {
+    if (preg_match('/^--([a-z]+)(?:=(.*))?$/s', $a, $m) === 1) {
+        $opts[$m[1]] = $m[2] ?? true;
+    } else {
+        $args[] = $a;
+    }
+}
+$cmd = array_shift($args) ?? 'help';
+if (!in_array($cmd, ['ask', 'respond', 'list', 'show'], true)) {
+    echo "bin/question ask \"<the question>\" [--detail=…] [--process=<id>] [--for=<member id>] [--agent[=<name>]] [--as=<email or member id>]\n"
+       . "bin/question respond SQ-1001 \"<what you know>\" [--agent[=<name>]] [--as=…]\n"
+       . "bin/question list [--answered | --all] [--q=<words>]\n"
+       . "bin/question show SQ-1001\n";
+    exit($cmd === 'help' ? 0 : 2);
+}
+$pdo = db();
+$as = is_string($opts['as'] ?? null) ? $opts['as'] : ((string) getenv('HELPDESK_AS') !== '' ? (string) getenv('HELPDESK_AS') : trim((string) shell_exec('git config user.email 2>/dev/null')));
+if ($as === '') {
+    $fail('Say who is writing: --as=<email or member id>, or set HELPDESK_AS.');
+}
+$st = $pdo->prepare(ctype_digit($as) ? "SELECT id FROM members WHERE id = :a AND member_kind = 'human' AND status = 'active'" : "SELECT id FROM members WHERE email = :a AND member_kind = 'human' AND status = 'active'");
+$st->execute(['a' => $as]);
+$ids = $st->fetchAll(PDO::FETCH_COLUMN);
+if (count($ids) !== 1) {
+    $fail('No active person in Help Desk is ' . $as . '.');
+}
+$me = (int) $ids[0];
+$_SESSION['member_id'] = $me;
+db_apply_context($pdo);
+if (!question_board()) {
+    $fail((string) current_member()['display_name'] . ' may not use the question board.');
+}
+$agent = !isset($opts['agent']) ? null : (is_string($opts['agent']) && trim($opts['agent']) !== '' ? mb_substr(trim($opts['agent']), 0, 120) : 'A coding agent');
+$byNumber = static function (?string $ref) use ($pdo, $fail): array {
+    if ($ref === null || preg_match('/^(?:SQ-)?(\d+)$/i', $ref, $m) !== 1) {
+        $fail('Name the question by its number, as SQ-1001.');
+    }
+    $st = $pdo->prepare('SELECT id FROM stakeholder_questions WHERE number = :n');
+    $st->execute(['n' => 'SQ-' . $m[1]]);
+    $id = $st->fetchColumn();
+    return ($id === false ? null : find_question($pdo, (int) $id)) ?? $fail('There is no question ' . strtoupper($ref) . '.');
+};
+$words = static fn (?string $v, int $max, string $label): string => ($v = trim(str_replace("\r\n", "\n", (string) $v))) === '' || mb_strlen($v) > $max ? $fail($label . ' is needed, in up to ' . number_format($max) . ' characters.') : $v;
+$line = static fn (array $q): string => sprintf('%-8s %-9s %s  (%s%s)', $q['number'], QUESTION_STATES[$q['state']][0], $q['question'], $q['responses'] === 0 ? 'no response yet' : $q['responses'] . ' response' . ($q['responses'] === 1 ? '' : 's'),
+    $q['business_process'] === null ? '' : '; ' . $q['business_process']);
+
+if ($cmd === 'list') {
+    $state = isset($opts['all']) ? 'all' : (isset($opts['answered']) ? 'answered' : 'open');
+    $rows = find_questions($pdo, ['state' => $state, 'q' => is_string($opts['q'] ?? null) ? mb_substr($opts['q'], 0, 80) : ''], 200);
+    echo $rows === [] ? "No questions here.\n" : implode("\n", array_map($line, $rows)) . "\n";
+    exit(0);
+}
+if ($cmd === 'show') {
+    $q = $byNumber($args[0] ?? null);
+    echo $line($q) . "\n" . ($q['detail'] === null ? '' : $q['detail'] . "\n") . 'Asked by ' . question_author_words($q['asked_by_name'], $q['asked_by_kind'], $q['asked_agent_name']) . ' on ' . substr((string) $q['created_at'], 0, 16) . " UTC\n";
+    foreach (find_question_entries($pdo, $q['question_id']) as $e) {
+        echo "\n" . ($q['answer_entry_id'] === (int) $e['entry_id'] ? '[THE ANSWER] ' : '') . ($e['given_by_name'] ?? question_author_words($e['created_by_name'], $e['created_by_kind'], $e['agent_name'])) . ' ' . QUESTION_ENTRY_WORDS[$e['kind']]
+           . ' on ' . substr((string) $e['created_at'], 0, 16) . " UTC\n" . ($e['body'] === null ? '' : $e['body'] . "\n");
+    }
+    exit(0);
+}
+try {
+    $pdo->beginTransaction();
+    if ($cmd === 'ask') {
+        $question = $words(preg_replace('/\s+/u', ' ', (string) ($args[0] ?? '')), 500, 'The question');
+        $detail = is_string($opts['detail'] ?? null) && trim($opts['detail']) !== '' ? $words($opts['detail'], 8000, 'The detail') : null;
+        $process = null;
+        if (isset($opts['process'])) {
+            $process = ctype_digit((string) $opts['process']) && db_bool($pdo, 'SELECT EXISTS (SELECT 1 FROM business_processes WHERE id = :id AND archived_at IS NULL)', ['id' => (int) $opts['process']]) ? (int) $opts['process'] : $fail('That business process is not here.');
+        }
+        $for = null;
+        if (isset($opts['for'])) {
+            $for = ctype_digit((string) $opts['for']) && db_bool($pdo, "SELECT EXISTS (SELECT 1 FROM members WHERE id = :id AND member_kind = 'human' AND status = 'active')", ['id' => (int) $opts['for']]) ? (int) $opts['for'] : $fail('That person is not here.');
+        }
+        $id = save_question($pdo, null, ['question' => $question, 'detail' => $detail, 'business_process_id' => $process, 'ask_kind' => null, 'ask_member_id' => $for, 'ticket_id' => null, 'backlog_item_id' => null], $me, $agent);
+        $q = find_question($pdo, $id);
+        question_log($pdo, $q, 'stakeholder_question.ask', ['after' => ['number' => $q['number'], 'state' => 'open', 'question' => $q['question'], 'has_detail' => $detail !== null, 'business_process_id' => $process, 'ask_member_id' => $for, 'via' => 'terminal', 'agent' => $agent]]);
+        $pdo->commit();
+        echo 'Posted ' . $q['number'] . ' — ' . rtrim(app_url(), '/') . '/projects/questions/' . $id . "\n";
+        exit(0);
+    }
+    $q = $byNumber($args[0] ?? null);
+    if ($q['state'] === 'withdrawn') {
+        $fail($q['number'] . ' was withdrawn; it takes no response.');
+    }
+    $entry = answer_question($pdo, $q['question_id'], $words($args[1] ?? '', 20000, 'The response'), null, $me, $agent);
+    question_log($pdo, $q, 'stakeholder_question.answer', ['ticket_id' => $q['ticket_id'], 'after' => ['number' => $q['number'], 'entry_id' => $entry, 'via' => 'terminal', 'agent' => $agent]]);
+    $pdo->commit();
+    echo 'Responded to ' . $q['number'] . ' — ' . rtrim(app_url(), '/') . '/projects/questions/' . $q['question_id'] . "\n";
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    $fail($e instanceof DomainException ? $e->getMessage() : 'Not saved: ' . $e->getMessage());
+}

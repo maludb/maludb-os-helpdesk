@@ -20,6 +20,7 @@ function nav_groups(): array
             ['my-tickets',    '/my-tickets',    'feather-inbox',       'My tickets',       'tickets.view_own'],
             ['new-ticket',    '/tickets/new',   'feather-plus-circle', 'New request',      'tickets.create'],
             ['kb',            '/kb/',           'feather-book-open',   'Knowledge base',   'kb.read'],
+            ['questions',     '/projects/questions/', 'feather-help-circle', 'Open questions', 'questions.use'],   // db/026, db/027: the board — anyone posts, anyone responds
             ['tests',         '/tests/',        'feather-check-square', 'Test cases',      'tests.read'],
         ],
         'Work' => [
@@ -34,7 +35,6 @@ function nav_groups(): array
         'Projects' => [                                                                              // db/022: the work that comes out of tickets
             ['structure',     '/projects/structure/', 'feather-folder',       'Projects',         'projects.read'],   // db/023: projects › modules › business processes
             ['backlog',       '/projects/backlog/',   'feather-list',         'Backlog',          'projects.read'],
-            ['questions',     '/projects/questions/', 'feather-help-circle',  'Stakeholder questions', 'projects.read'],   // db/026: asked now, answered later
             ['sprints',       '/projects/sprints/',   'feather-calendar',     'Sprints',          'projects.read'],
             ['approvals',     '/projects/approvals',  'feather-check-circle', 'Approvals',        'projects.read'],
         ],
@@ -51,16 +51,9 @@ function nav_groups(): array
             ['my-settings',   '/settings/',            'feather-settings',    'My settings',     'tickets.view_own'],
         ],
     ];
-    // db/026: someone outside the project team who was asked a stakeholder question by name, or asked one, finds it under Help
-    try {
-        if (current_member_id() !== null && !has_right('projects.read')) {
-            $me = (int) current_member_id();
-            if (db_bool(db(), 'SELECT EXISTS (SELECT 1 FROM stakeholder_questions WHERE ask_member_id = :m OR asked_by = :m2)', ['m' => $me, 'm2' => $me])) {
-                $groups['Help'][] = ['my-questions', '/projects/questions/', 'feather-help-circle', 'Questions for me', 'tickets.view_own'];
-            }
-        }
-    } catch (Throwable) {
-        // the menu never fails a page
+    // db/027: the question board is the house's — an invited external holds the base role and still has no board
+    if (!empty(current_member()['is_external'])) {
+        $groups['Help'] = array_values(array_filter($groups['Help'], static fn (array $item): bool => $item[0] !== 'questions'));
     }
     return $groups;
 }

@@ -2,6 +2,8 @@
 
 **Status: slice 1 built 2026-12-28 (db/026), with the named stakeholder's access from slice 2. §7 says what was built and what was not.**
 
+**2026-12-31: widened into the question board for everyone (db/027) — §8, which replaces §3 and the single standing answer of §1.**
+
 The owner's words (2026-12-28): add "Stakeholder Questions" to the Projects menu; a question "can be linked to business
 processes but doesn't have to". It "is for when a developer comes across a question they need to ask the system owner,
 business process owner, or SME but does not want to stop what they are doing and instead wants to add the question to the
@@ -128,3 +130,63 @@ Also: a backlog item and a ticket list the questions asked from them.
 - **Not built:** telling people (no notice or email when a question is put to someone or answered — the notification kinds
   are ticket-only today); owners of business processes; a backlog item or a process description made from an answer; a
   records view for agents; asking from the other applications.
+
+## 8. The question board (the owner, 2026-12-31; db/027)
+
+The owner's words: "a question bulletin board for open questions. We want users and the dev team to be able to post open
+questions and then have anyone else respond to the question… when a developer sees something they have a question on,
+they can just log it here and continue working."
+
+**Decided by the owner (2026-12-31)**
+
+1. **Stakeholder questions is widened** into the one board, named **Open questions**. Numbers stay `SQ-…`, addresses stay
+   `/projects/questions/…`, action names stay `stakeholder_question_*`.
+2. **Every Help Desk user** sees every question, posts and responds — requesters included. The menu item is under Help.
+3. **Many responses.** A response closes nothing. The question stays open until its asker, or a lead, marks the response
+   that settled it.
+4. **Agents post and respond**; what an agent wrote is labelled as an agent's. Only a person marks a question answered.
+
+**Rights** (replaces §3)
+
+| Act | Who |
+| --- | --- |
+| See the board, post a question, respond | `questions.use` — all five roles (a new right, db/027) |
+| Change or withdraw an open question | its asker; a lead (`projects.approve`) changes or withdraws anyone's |
+| Mark the response that settled it; choose another | its asker or a lead — a person, never an agent |
+| Ask it again | its asker, or `projects.write` |
+
+- An **invited external** (a customer's person, `members.is_external`) has no board, though they hold the base role: the
+  questions are the house's. My choice, not asked of the owner — one line in `question_board()` to change.
+- The business process and the backlog item are named to everyone and are links only for those who see Projects; only the
+  project team names a backlog item on a question. A ticket is named only to those who may see it (as before).
+
+**The record** — `stakeholder_questions` gains `answer_entry_id` (the chosen response), `resolved_by` (who marked it),
+`asked_agent_name`; `stakeholder_question_entries` gains `agent_name`. An entry of kind `answer` is a response.
+`answered_by` is the author of the chosen response.
+
+**Screens** — the question's page: the answer (when one is chosen) set apart; **Responses**, each with "This answers it"
+for the asker or a lead; **Respond**, with "I am recording what someone else said" and, for the asker or a lead, "This
+settles it". The list says how many responses each question has. The separate "Add to the question" box is gone (the
+`stakeholder_question_follow_up` action remains).
+
+**Actions** — `stakeholder_question_answer` is now a response (anyone on the board, agents too; `settles=yes` for the asker
+or a lead); new `stakeholder_question_resolve` (**entry**), log `stakeholder_question.resolve`.
+
+**From a terminal** — `bin/question` on the application's server:
+
+```
+bin/question ask "The invoice says dunnage. What is it?" [--detail=…] [--process=<id>] [--for=<member id>] [--agent[="Claude Code"]]
+bin/question respond SQ-1001 "Packing material; it is an expense." [--agent[=…]]
+bin/question list [--answered | --all] [--q=words]
+bin/question show SQ-1001
+```
+
+It writes as a Help Desk person: `--as=<email or member id>`, else `$HELPDESK_AS`, else `git config user.email`. `--agent`
+says a coding agent wrote the words for that person; the board shows "Claude Code (an agent, for …)". It needs read access
+to `config/.env`, writes through the same functions as the screens, and logs each write (`via: terminal`).
+
+**Proof** — `tests/projects/questions.php` (75 checks) and the browser proof, in `tests/projects/run.sh`.
+
+**Not built** — telling people (no notice when a question is posted, responded to or answered); a way for one of the OS's
+hired agents to *read* the board (it posts and responds through the actions; there is no records view yet); owners of
+business processes; a backlog item made from an answer; asking from the other applications' Helpdesk menu.

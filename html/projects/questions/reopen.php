@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Action `stakeholder_question_reopen` (log `stakeholder_question.reopen`; projects.write, or whoever asked it): the answer did not settle it — the question is open again, with what is
+ * Action `stakeholder_question_reopen` (log `stakeholder_question.reopen`; whoever asked it, or projects.write): the answer did not settle it — the question is open again, with what is
  * still not known. The earlier answer stays in the thread. follow_up (the words; needed).
  */
 require_once dirname(__DIR__, 3) . '/app/features/projects/handler.php';

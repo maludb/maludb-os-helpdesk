@@ -290,12 +290,12 @@ Screens:
 | `backlog-item-view` | `/projects/backlog/{id}` | one backlog item: the ticket it came from, its artifacts with the build prompt first, the approval, and what was decided (also open, read only, to anyone who may see that ticket) |
 | `backlog-item-add` | `/projects/backlog/new` | to create a backlog item, from a ticket or on its own (params: `ticket`, `sprint`) |
 | `backlog-item-edit` | `/projects/backlog/{id}/edit` | to change a draft backlog item's title, description, kind, priority and sprint |
-| `stakeholder-questions` | `/projects/questions/` | the questions put to the system owner, a business process owner or an expert — open (longest waiting first), answered, or all; someone without Projects sees the ones put to them by name and the ones they asked (params: `state` = open or answered or withdrawn or all, `process` = an id (it and everything under it) or none, `for` = system_owner or process_owner or sme or me or a member's id, `mine` = yes, `ticket`, `item`, `q`) |
-| `stakeholder-question-view` | `/projects/questions/{id}` | one stakeholder question: who it is for, what the asker was working on, the standing answer and the whole thread (also open to the person it is put to and the one who asked it) |
-| `stakeholder-question-add` | `/projects/questions/new` | to file a question for a stakeholder without stopping work — only the question itself is needed (params: `process`, `item`, `ticket`) |
-| `stakeholder-question-edit` | `/projects/questions/{id}/edit` | to change an open stakeholder question: its words, detail, business process and who it is for |
+| `stakeholder-questions` | `/projects/questions/` | the board of open questions anyone may post and anyone may respond to — open (longest waiting first), answered, or all (params: `state` = open or answered or withdrawn or all, `process` = an id (it and everything under it) or none, `for` = system_owner or process_owner or sme or me or a member's id, `mine` = yes, `ticket`, `item`, `q`) |
+| `stakeholder-question-view` | `/projects/questions/{id}` | one question of the board: who it is for, what the asker was working on, the response chosen as its answer and every response |
+| `stakeholder-question-add` | `/projects/questions/new` | to post a question on the board without stopping work — only the question itself is needed (params: `process`, `item`, `ticket`) |
+| `stakeholder-question-edit` | `/projects/questions/{id}/edit` | to change an open question of the board: its words, detail, business process and who it is for |
 | `project-structure` | `/projects/structure/` | the projects, their modules and the business processes of each module as a tree that opens and closes; a lead adds, renames and archives projects and modules; a process's name opens its dashboard (params: `archived`) |
-| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered stakeholder questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
+| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
 | `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |
 | `project-approvals` | `/projects/approvals` | the build prompts waiting for approval, and what was approved or sent back lately |
 
@@ -322,17 +322,19 @@ Actions (base `/projects/questions/`):
 
 | Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `stakeholder_question_ask` | `save.php` | **question** (the question itself, up to 500 characters), detail (where it came up and what is known), business_process (the process it is about; optional), ask_kind (system_owner or process_owner or sme; empty means anyone who knows), ask_member (the named person it is for), ticket (the ticket the asker is working on), backlog_item (the backlog item the asker is working on) | stakeholder_question_withdraw | | | `stakeholder_question.ask` | work |
+| `stakeholder_question_ask` | `save.php` | **question** (the question itself, up to 500 characters), detail (where it came up and what is known), business_process (the process it is about; optional), ask_kind (system_owner or process_owner or sme; empty means anyone who knows), ask_member (the named person it is for), ticket (the ticket the asker is working on), backlog_item (the backlog item the asker is working on) | stakeholder_question_withdraw | | | `stakeholder_question.ask` | member |
 | `stakeholder_question_update` | `save.php` | **stakeholder_question**, question, detail, business_process (empty takes it off its process), ask_kind, ask_member, ticket, backlog_item | restore prior | | | `stakeholder_question.update` | own or lead |
-| `stakeholder_question_answer` | `answer.php` | **stakeholder_question**, **answer** (the words), given_by (the name of whoever gave the answer, when it is recorded for them) | stakeholder_question_reopen | | | `stakeholder_question.answer` | member |
+| `stakeholder_question_answer` | `answer.php` | **stakeholder_question**, **answer** (the words of the response), given_by (the name of whoever said it, when it is recorded for them), settles (yes: this response is the answer — the asker or a lead, a person only) | — | | | `stakeholder_question.answer` | member |
+| `stakeholder_question_resolve` | `resolve.php` | **stakeholder_question**, **entry** (the id of the response that settled it) | stakeholder_question_reopen | | | `stakeholder_question.resolve` | own or lead |
 | `stakeholder_question_reopen` | `reopen.php` | **stakeholder_question**, **follow_up** (what the answer left open) | — | | | `stakeholder_question.reopen` | work or own |
 | `stakeholder_question_follow_up` | `follow-up.php` | **stakeholder_question**, **follow_up** (what to add to an open question) | — | | | `stakeholder_question.follow_up` | member |
 | `stakeholder_question_withdraw` | `withdraw.php` | **stakeholder_question**, note (why) | — | ✔ | | `stakeholder_question.withdraw` | own or lead |
 
-A stakeholder question (`SQ-1001`; `docs/build-specs/stakeholder-questions.md`; db/026) is what a developer needs to ask the system
-owner, a business process owner or an expert, filed so the work does not stop. An agent may ask one (`stakeholder_question_ask`)
-when it meets a term or a rule it does not know; `stakeholder_question_answer` is refused to an agent: a person answers.
-`member` here = whoever may see the question: `projects.read`, the person it is put to, or the one who asked it.
+A question of the board (`SQ-1001`; `docs/build-specs/stakeholder-questions.md` §8; db/026, db/027) is anything someone needs to know
+and does not want to stop for. Anyone posts one (`stakeholder_question_ask`) and anyone responds (`stakeholder_question_answer`) — a
+person or an agent; the question stays open until its asker or a lead marks the response that settled it
+(`stakeholder_question_resolve`), which is refused to an agent: a person says what answered it.
+`member` here = everyone holding `questions.use`, which every role does.
 
 Actions (base `/projects/structure/`):
 

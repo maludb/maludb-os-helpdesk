@@ -2,31 +2,44 @@
 declare(strict_types=1);
 
 /**
- * Stakeholder questions (db/026; docs/build-specs/stakeholder-questions.md): a developer files a question for the system
- * owner, a business process owner or an SME without stopping work; a stakeholder answers later. A question may name a
- * business process. Everyone holding projects.read sees every question; the person a question names, and the one who
- * asked it, see that one whatever their rights. The ticket a question came from is named only to those who may see it.
+ * The question board (db/026, db/027; docs/build-specs/stakeholder-questions.md §8): anyone who signs in posts a question
+ * without stopping work, anyone responds, and the question stays open until its asker (or a lead) marks the response that
+ * settled it. A question may name a business process. Everyone holding questions.use — every role — sees every question.
+ * An agent may post and respond (labelled as an agent's); only a person marks a question answered. The ticket a question
+ * came from is named only to those who may see it.
  * The writers run inside the handler's transaction; a refusal is a DomainException with the sentence the person reads.
  */
 
 const QUESTION_STATES = ['open' => ['Open', 'warning'], 'answered' => ['Answered', 'success'], 'withdrawn' => ['Withdrawn', 'secondary']];
 const QUESTION_ASK_KINDS = ['system_owner' => 'The system owner', 'process_owner' => 'The business process owner', 'sme' => 'A subject matter expert'];
-const QUESTION_ENTRY_WORDS = ['answer' => 'answered', 'follow_up' => 'added', 'reopened' => 'asked again', 'withdrawn' => 'withdrew the question'];
+const QUESTION_ENTRY_WORDS = ['answer' => 'responded', 'follow_up' => 'added', 'reopened' => 'asked again', 'withdrawn' => 'withdrew the question'];
 
 const QUESTION_SELECT = "SELECT q.id AS question_id, q.number, q.question, q.detail, q.state, q.business_process_id, business_process_path(q.business_process_id) AS business_process,
         q.ask_kind, q.ask_member_id, am.display_name AS ask_member_name, q.ticket_id, k.number AS ticket_number, k.subject AS ticket_subject,
         q.backlog_item_id, b.number AS backlog_item_number, b.title AS backlog_item_title, q.asked_by, qm.display_name AS asked_by_name,
-        q.answered_by, COALESCE(a.given_by_name, wm.display_name) AS answered_by_name, q.answered_at, q.created_at, q.updated_at, a.body AS answer
-   FROM stakeholder_questions q LEFT JOIN members am ON am.id = q.ask_member_id LEFT JOIN members qm ON qm.id = q.asked_by LEFT JOIN members wm ON wm.id = q.answered_by
+        q.answered_by, COALESCE(a.given_by_name, wm.display_name) AS answered_by_name, q.answered_at, q.created_at, q.updated_at, a.body AS answer,
+        q.answer_entry_id, q.resolved_by, rm.display_name AS resolved_by_name, q.asked_agent_name, qm.member_kind AS asked_by_kind, a.agent_name AS answer_agent_name, wm.member_kind AS answered_by_kind,
+        (SELECT count(*) FROM stakeholder_question_entries r WHERE r.question_id = q.id AND r.kind = 'answer') AS responses
+   FROM stakeholder_questions q LEFT JOIN members am ON am.id = q.ask_member_id LEFT JOIN members qm ON qm.id = q.asked_by LEFT JOIN members wm ON wm.id = q.answered_by LEFT JOIN members rm ON rm.id = q.resolved_by
         LEFT JOIN tickets k ON k.id = q.ticket_id LEFT JOIN backlog_items b ON b.id = q.backlog_item_id
-        LEFT JOIN LATERAL (SELECT e.body, e.given_by_name FROM stakeholder_question_entries e WHERE e.question_id = q.id AND e.kind = 'answer' AND q.state = 'answered' ORDER BY e.id DESC LIMIT 1) a ON true";
+        LEFT JOIN stakeholder_question_entries a ON a.id = q.answer_entry_id AND q.state = 'answered'";
 
 function question_cast(array $q): array
 {
-    foreach (['question_id', 'business_process_id', 'ask_member_id', 'ticket_id', 'backlog_item_id', 'asked_by', 'answered_by'] as $k) {
+    foreach (['question_id', 'business_process_id', 'ask_member_id', 'ticket_id', 'backlog_item_id', 'asked_by', 'answered_by', 'answer_entry_id', 'resolved_by'] as $k) {
         $q[$k] = $q[$k] === null ? null : (int) $q[$k];
     }
+    $q['responses'] = (int) $q['responses'];
     return $q;
+}
+
+/** Who wrote something, as people read it: an agent is always named as one — "Claude Code (an agent, for Ana)" from a terminal, "Dispatcher (an agent)" for one of the OS's. */
+function question_author_words(?string $name, ?string $kind, ?string $agentName): string
+{
+    if ($agentName !== null) {
+        return $agentName . ' (an agent' . ($name === null ? '' : ', for ' . $name) . ')';
+    }
+    return ($name ?? 'Someone') . ($kind === 'agent' ? ' (an agent)' : '');
 }
 
 /** Who a question is for, in words: the named person, the kind of stakeholder, both, or "Anyone who knows". $inline: for the middle of a sentence ("for the system owner"). */
@@ -126,7 +139,7 @@ function question_state_counts(PDO $pdo, array $filters): array
 /** The thread of a question, oldest first. */
 function find_question_entries(PDO $pdo, int $id): array
 {
-    $st = $pdo->prepare('SELECT e.id AS entry_id, e.kind, e.body, e.given_by_name, e.created_by, m.display_name AS created_by_name, e.created_at
+    $st = $pdo->prepare('SELECT e.id AS entry_id, e.kind, e.body, e.given_by_name, e.agent_name, e.created_by, m.display_name AS created_by_name, m.member_kind AS created_by_kind, e.created_at
                            FROM stakeholder_question_entries e LEFT JOIN members m ON m.id = e.created_by WHERE e.question_id = :q ORDER BY e.id');
     $st->execute(['q' => $id]);
     return $st->fetchAll();
@@ -164,23 +177,42 @@ function question_people(PDO $pdo): array
     return $pdo->query("SELECT id AS member_id, display_name FROM members WHERE member_kind = 'human' AND status = 'active' AND capability IS NOT NULL ORDER BY lower(display_name), id LIMIT 500")->fetchAll();
 }
 
-/** What the caller may do to a question — the one place that says so. */
+/** May the caller see the board, post a question and respond: every role holds questions.use (db/027) — but not an invited external (a customer's person): the board is the house's. */
+function question_board(): bool
+{
+    return has_right('questions.use') && empty(current_member()['is_external']);
+}
+
+/** The gate of asking: the board, or 403 with the sentence a person reads. */
+function require_question_board(): void
+{
+    require_login();
+    if (!question_board()) {
+        refuse(403, 'You may not use the question board.');
+    }
+}
+
+/**
+ * What the caller may do to a question — the one place that says so. Everyone on the board sees it and responds (an agent
+ * too); its asker, or a lead, changes it, marks the response that settled it (a person only) and withdraws it.
+ */
 function question_may(array $q): array
 {
-    $read = has_right('projects.read');
-    $write = has_right('projects.write');
+    $board = question_board();
     $approve = has_right('projects.approve');
     $me = (int) current_member_id();
     $asked = $q['ask_member_id'] === $me;
     $own = $q['asked_by'] === $me;
     $human = (current_member()['member_kind'] ?? '') === 'human';
-    $sees = $read || $asked || $own;
+    $sees = $board || $asked || $own;
+    $live = in_array($q['state'], ['open', 'answered'], true);
     return ['see' => $sees,
-            'edit' => $q['state'] === 'open' && (($own && $write) || $approve),
-            'answer' => $human && ($read || $asked) && in_array($q['state'], ['open', 'answered'], true),
+            'edit' => $q['state'] === 'open' && ($own || $approve),
+            'answer' => $sees && $live,
+            'resolve' => $human && $live && ($own || $approve),
             'follow_up' => $sees && $q['state'] === 'open',
-            'reopen' => $q['state'] === 'answered' && ($write || $own),
-            'withdraw' => ($q['state'] === 'open' && $own && $write) || ($approve && $q['state'] !== 'withdrawn')];
+            'reopen' => $q['state'] === 'answered' && ($own || has_right('projects.write')),
+            'withdraw' => ($q['state'] === 'open' && $own) || ($approve && $q['state'] !== 'withdrawn')];
 }
 
 /** The gate of every screen and handler on one question: the record, for those who may see it. To the others it does not exist. */
@@ -213,12 +245,12 @@ function lock_question(PDO $pdo, int $id): string
 }
 
 /** Ask (id null) or change a question. $f: question, detail, business_process_id, ask_kind, ask_member_id, ticket_id, backlog_item_id. Only an open question changes. */
-function save_question(PDO $pdo, ?int $id, array $f, int $by): int
+function save_question(PDO $pdo, ?int $id, array $f, int $by, ?string $agentName = null): int
 {
     $args = ['q' => $f['question'], 'd' => $f['detail'], 'bp' => $f['business_process_id'], 'ak' => $f['ask_kind'], 'am' => $f['ask_member_id'], 't' => $f['ticket_id'], 'b' => $f['backlog_item_id']];
     if ($id === null) {
-        $st = $pdo->prepare('INSERT INTO stakeholder_questions (question, detail, business_process_id, ask_kind, ask_member_id, ticket_id, backlog_item_id, asked_by) VALUES (:q, :d, :bp, :ak, :am, :t, :b, :by) RETURNING id');
-        $st->execute($args + ['by' => $by]);
+        $st = $pdo->prepare('INSERT INTO stakeholder_questions (question, detail, business_process_id, ask_kind, ask_member_id, ticket_id, backlog_item_id, asked_by, asked_agent_name) VALUES (:q, :d, :bp, :ak, :am, :t, :b, :by, :an) RETURNING id');
+        $st->execute($args + ['by' => $by, 'an' => $agentName]);
         return (int) $st->fetchColumn();
     }
     if (lock_question($pdo, $id) !== 'open') {
@@ -228,20 +260,39 @@ function save_question(PDO $pdo, ?int $id, array $f, int $by): int
     return $id;
 }
 
-function add_question_entry(PDO $pdo, int $id, string $kind, ?string $body, ?string $givenBy, int $by): void
+function add_question_entry(PDO $pdo, int $id, string $kind, ?string $body, ?string $givenBy, int $by, ?string $agentName = null): int
 {
-    $pdo->prepare('INSERT INTO stakeholder_question_entries (question_id, kind, body, given_by_name, created_by) VALUES (:q, :k, :b, :g, :by)')->execute(['q' => $id, 'k' => $kind, 'b' => $body, 'g' => $givenBy, 'by' => $by]);
+    $st = $pdo->prepare('INSERT INTO stakeholder_question_entries (question_id, kind, body, given_by_name, created_by, agent_name) VALUES (:q, :k, :b, :g, :by, :an) RETURNING id');
+    $st->execute(['q' => $id, 'k' => $kind, 'b' => $body, 'g' => $givenBy, 'by' => $by, 'an' => $agentName]);
+    return (int) $st->fetchColumn();
 }
 
-/** Answer an open question, or give a better answer to an answered one: the new answer stands, the earlier one stays in the thread. Answers the state it was in. */
-function answer_question(PDO $pdo, int $id, string $body, ?string $givenBy, int $by): string
+/** A response to an open or an answered question (db/027): it joins the thread and closes nothing. Answers the new entry's id. */
+function answer_question(PDO $pdo, int $id, string $body, ?string $givenBy, int $by, ?string $agentName = null): int
+{
+    if (lock_question($pdo, $id) === 'withdrawn') {
+        throw new DomainException('The question was withdrawn; it takes no response.');
+    }
+    $entry = add_question_entry($pdo, $id, 'answer', $body, $givenBy, $by, $agentName);
+    $pdo->prepare('UPDATE stakeholder_questions SET updated_at = now() WHERE id = :id')->execute(['id' => $id]);
+    return $entry;
+}
+
+/** This response settled it: the question is answered and the response stands as its answer. On an answered question it replaces the one chosen before. Answers the state it was in. */
+function resolve_question(PDO $pdo, int $id, int $entryId, int $by): string
 {
     $from = lock_question($pdo, $id);
     if ($from === 'withdrawn') {
-        throw new DomainException('The question was withdrawn; it takes no answer.');
+        throw new DomainException('The question was withdrawn.');
     }
-    add_question_entry($pdo, $id, 'answer', $body, $givenBy, $by);
-    $pdo->prepare("UPDATE stakeholder_questions SET state = 'answered', answered_by = :by, answered_at = now(), updated_at = now() WHERE id = :id")->execute(['by' => $by, 'id' => $id]);
+    $st = $pdo->prepare("SELECT created_by FROM stakeholder_question_entries WHERE id = :e AND question_id = :q AND kind = 'answer'");
+    $st->execute(['e' => $entryId, 'q' => $id]);
+    $e = $st->fetch();
+    if ($e === false) {
+        throw new DomainException('That response is not on this question.');
+    }
+    $pdo->prepare("UPDATE stakeholder_questions SET state = 'answered', answer_entry_id = :e, answered_by = :w, answered_at = now(), resolved_by = :by, updated_at = now() WHERE id = :id")
+        ->execute(['e' => $entryId, 'w' => $e['created_by'], 'by' => $by, 'id' => $id]);
     return $from;
 }
 
@@ -252,7 +303,7 @@ function reopen_question(PDO $pdo, int $id, string $body, int $by): void
         throw new DomainException('Only an answered question can be asked again.');
     }
     add_question_entry($pdo, $id, 'reopened', $body, null, $by);
-    $pdo->prepare("UPDATE stakeholder_questions SET state = 'open', answered_by = NULL, answered_at = NULL, updated_at = now() WHERE id = :id")->execute(['id' => $id]);
+    $pdo->prepare("UPDATE stakeholder_questions SET state = 'open', answer_entry_id = NULL, resolved_by = NULL, answered_by = NULL, answered_at = NULL, updated_at = now() WHERE id = :id")->execute(['id' => $id]);
 }
 
 /** More about an open question, from either side ("which invoice?" — "the one from Acme, line 4"). */
@@ -273,7 +324,7 @@ function withdraw_question(PDO $pdo, int $id, ?string $note, int $by): string
         throw new DomainException('It was already withdrawn.');
     }
     add_question_entry($pdo, $id, 'withdrawn', $note, null, $by);
-    $pdo->prepare("UPDATE stakeholder_questions SET state = 'withdrawn', answered_by = NULL, answered_at = NULL, updated_at = now() WHERE id = :id")->execute(['id' => $id]);
+    $pdo->prepare("UPDATE stakeholder_questions SET state = 'withdrawn', answer_entry_id = NULL, resolved_by = NULL, answered_by = NULL, answered_at = NULL, updated_at = now() WHERE id = :id")->execute(['id' => $id]);
     return $from;
 }
 
@@ -288,13 +339,16 @@ function question_history_events(PDO $pdo, array $questions, callable $under): a
     foreach ($questions as $q) {
         $byId[$q['question_id']] = $q;
         $ev[] = ['at' => $q['created_at'], 'who' => $q['asked_by_name'], 'icon' => 'help-circle', 'words' => 'Question ' . $q['number'] . ' asked: ' . $q['question'], 'url' => '/projects/questions/' . $q['question_id'], 'process' => $under($q['business_process_id'])];
+        if ($q['state'] === 'answered') {
+            $ev[] = ['at' => $q['answered_at'], 'who' => $q['resolved_by_name'] ?? $q['answered_by_name'], 'icon' => 'check-circle', 'words' => 'Question ' . $q['number'] . ' answered', 'url' => '/projects/questions/' . $q['question_id'], 'process' => $under($q['business_process_id'])];
+        }
     }
     $st = $pdo->query("SELECT e.question_id, e.kind, e.created_at, COALESCE(e.given_by_name, m.display_name) AS who FROM stakeholder_question_entries e LEFT JOIN members m ON m.id = e.created_by
                         WHERE e.question_id IN (" . implode(',', array_keys($byId)) . ") AND e.kind <> 'follow_up' ORDER BY e.id DESC LIMIT 200");
     foreach ($st->fetchAll() as $e) {
         $q = $byId[(int) $e['question_id']];
-        $ev[] = ['at' => $e['created_at'], 'who' => $e['who'], 'icon' => $e['kind'] === 'answer' ? 'check-circle' : 'help-circle',
-                 'words' => 'Question ' . $q['number'] . ' ' . ['answer' => 'answered', 'reopened' => 'asked again', 'withdrawn' => 'withdrawn'][$e['kind']], 'url' => '/projects/questions/' . $q['question_id'], 'process' => $under($q['business_process_id'])];
+        $ev[] = ['at' => $e['created_at'], 'who' => $e['who'], 'icon' => $e['kind'] === 'answer' ? 'message-circle' : 'help-circle',
+                 'words' => 'Question ' . $q['number'] . ' ' . ['answer' => 'got a response', 'reopened' => 'asked again', 'withdrawn' => 'withdrawn'][$e['kind']], 'url' => '/projects/questions/' . $q['question_id'], 'process' => $under($q['business_process_id'])];
     }
     return $ev;
 }
@@ -306,12 +360,14 @@ function present_question(array $q): array
             'for' => ['kind' => $q['ask_kind'], 'member' => $q['ask_member_id'] === null ? null : ['member_id' => $q['ask_member_id'], 'name' => $q['ask_member_name']], 'words' => question_for_words($q)],
             'ticket' => empty($q['ticket_visible']) ? null : ['ticket_id' => $q['ticket_id'], 'number' => $q['ticket_number'], 'subject' => $q['ticket_subject']],
             'backlog_item' => $q['backlog_item_id'] === null ? null : ['backlog_item_id' => $q['backlog_item_id'], 'number' => $q['backlog_item_number'], 'title' => $q['backlog_item_title']],
-            'asked' => ['at' => json_ts($q['created_at']), 'by' => $q['asked_by_name']],
-            'answer' => $q['state'] !== 'answered' ? null : ['body' => $q['answer'], 'by' => $q['answered_by_name'], 'at' => json_ts($q['answered_at'])],
+            'asked' => ['at' => json_ts($q['created_at']), 'by' => $q['asked_by_name'], 'agent' => $q['asked_agent_name'] !== null || $q['asked_by_kind'] === 'agent', 'agent_name' => $q['asked_agent_name']],
+            'responses' => $q['responses'],
+            'answer' => $q['state'] !== 'answered' ? null : ['entry_id' => $q['answer_entry_id'], 'body' => $q['answer'], 'by' => $q['answered_by_name'], 'agent' => $q['answer_agent_name'] !== null || $q['answered_by_kind'] === 'agent', 'at' => json_ts($q['answered_at']), 'marked_by' => $q['resolved_by_name']],
             'updated_at' => json_ts($q['updated_at'])];
 }
 
 function present_question_entry(array $e): array
 {
-    return ['entry_id' => (int) $e['entry_id'], 'kind' => $e['kind'], 'body' => $e['body'], 'by' => $e['created_by_name'], 'given_by' => $e['given_by_name'], 'at' => json_ts($e['created_at'])];
+    return ['entry_id' => (int) $e['entry_id'], 'kind' => $e['kind'], 'body' => $e['body'], 'by' => $e['created_by_name'], 'given_by' => $e['given_by_name'],
+            'agent' => $e['agent_name'] !== null || $e['created_by_kind'] === 'agent', 'agent_name' => $e['agent_name'], 'at' => json_ts($e['created_at'])];
 }

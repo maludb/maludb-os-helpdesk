@@ -57,10 +57,10 @@ $openItems = count(array_filter($items, static fn (array $b): bool => !in_array(
                 <?php if ($ticketCounts['hidden'] > 0): ?><div class="fs-12 text-muted px-3 py-2" id="business-process-tickets-hidden"><?= (int) $ticketCounts['hidden'] ?> more in queues you do not see.</div><?php endif; ?>
             </div></div>
 
-            <div class="card mb-3" id="business-process-questions"><div class="card-header d-flex align-items-center gap-2"><h5 class="card-title mb-0 flex-grow-1">Stakeholder questions (<?= count($openQs) ?> open, <?= count($answeredQs) ?> answered)</h5>
+            <div class="card mb-3" id="business-process-questions"><div class="card-header d-flex align-items-center gap-2"><h5 class="card-title mb-0 flex-grow-1">Questions (<?= count($openQs) ?> open, <?= count($answeredQs) ?> answered)</h5>
                 <?= hx_link(with_back('/projects/questions/?state=all&process=' . $pid, $here), 'In the list', 'fs-12 fw-semibold', 'id="business-process-questions-all"') ?>
-                <?php if ($canWrite && !$gone): ?><?= hx_link(with_back('/projects/questions/new?process=' . $pid, $here), '<i class="feather-help-circle me-1"></i>Ask', 'btn btn-light btn-sm', 'id="business-process-question-ask"') ?><?php endif; ?></div><div class="card-body p-0">
-                <?php if ($openQs === [] && $answeredQs === []): ?><div class="fs-12 text-muted p-3" id="business-process-questions-empty">No question has been asked about this process. A developer files one here when something needs the owner or an expert, and carries on.</div><?php endif; ?>
+                <?php if (question_board() && !$gone): ?><?= hx_link(with_back('/projects/questions/new?process=' . $pid, $here), '<i class="feather-help-circle me-1"></i>Ask', 'btn btn-light btn-sm', 'id="business-process-question-ask"') ?><?php endif; ?></div><div class="card-body p-0">
+                <?php if ($openQs === [] && $answeredQs === []): ?><div class="fs-12 text-muted p-3" id="business-process-questions-empty">No question has been asked about this process. Anyone posts one here when something is not known, and carries on.</div><?php endif; ?>
                 <?php foreach ([['open', 'Open', $openQs], ['answered', 'Answered', $answeredQs]] as [$qk, $ql, $qs]): if ($qs === []) { continue; } ?>
                 <div class="px-3 py-1 fs-12 fw-semibold text-muted bg-light border-bottom" id="business-process-questions-<?= $qk ?>"><?= $ql ?> (<?= count($qs) ?>)</div>
                 <?php foreach ($qs as $x): $xid = (int) $x['question_id']; ?>
