@@ -130,9 +130,9 @@ await phone.waitForSelector('[id^=business-process-child-]:has-text("SMOKE brows
 ok(await fits(phone), 'a process is added under it from the dashboard — all inside the phone\'s screen');
 await shot(phone, 'process-375');
 const wide = await browser.newPage({ viewport: { width: 1280, height: 900 } }); await wide.goto(handoff(28)); await wide.goto(phone.url().split('?')[0]);
-ok(await wide.locator('#business-process-tiles .card').count() === 5 && await wide.locator('#business-process-history').isVisible(), 'at 1280: five tiles and the history beside the tickets');
+ok(await wide.locator('#business-process-tiles .card').count() === 6 && await wide.locator('#business-process-history').isVisible(), 'at 1280: six tiles (documents among them, db/028) and the history beside the tickets');
 { const ys = await wide.locator('#business-process-tiles .card').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().y)));
-  ok(new Set(ys).size === 1 && await fits(wide), 'the five tiles sit in one row'); }
+  ok(new Set(ys).size === 1 && await fits(wide), 'the six tiles sit in one row'); }
 
 // ---- stakeholder questions (db/026): a lead asks from the dashboard with one field and lands back on it; answers on a phone; the lists
 const dash = wide.url().split('?')[0];

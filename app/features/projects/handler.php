@@ -10,6 +10,7 @@ require_once dirname(__DIR__) . '/tests/handler.php';              // business p
 require_once __DIR__ . '/structure.php';
 require_once __DIR__ . '/process.php';
 require_once __DIR__ . '/questions.php';                                 // stakeholder questions (db/026)
+require_once __DIR__ . '/documents.php';                                 // project documents (db/028)
 
 /** Words from the request, trimmed: null when empty; an error when over the limit. A field left out keeps what it had. */
 function project_words(string $name, int $max, string $label, array &$errors, ?string $keep = null): ?string

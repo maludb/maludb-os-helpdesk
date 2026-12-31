@@ -55,5 +55,7 @@ MAILBOX_SUPPORT_WEBHOOK_SECRET=whsec_$(openssl rand -hex 16)
 MAIL_FROM=helpdesk@example.invalid
 MAIL_FROM_NAME="Help Desk"
 ATTACHMENT_MAX_BYTES=200000
+DOCUMENT_MAX_BYTES=300000
+DOCUMENT_STORAGE_DIR=${HD_DEV_STATE:-/tmp/helpdesk-dev-state}/storage
 ENV
 echo "scratch database $DB ready; environment in $ENVF"

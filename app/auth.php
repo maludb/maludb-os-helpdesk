@@ -244,6 +244,7 @@ const RIGHT_WORDS = [
     'settings.manage' => 'change Help Desk\'s settings', 'tests.read' => 'see test cases', 'tests.write' => 'write test cases',
     'tests.manage' => 'make test cases ready, retire them or keep the business processes',
     'questions.use' => 'use the question board',
+    'documents.use' => 'use the project\'s documents',
     'projects.read' => 'see the backlog', 'projects.write' => 'write backlog items', 'projects.approve' => 'approve build prompts, keep the sprints or drop backlog items',
 ];
 

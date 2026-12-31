@@ -21,6 +21,7 @@ function nav_groups(): array
             ['new-ticket',    '/tickets/new',   'feather-plus-circle', 'New request',      'tickets.create'],
             ['kb',            '/kb/',           'feather-book-open',   'Knowledge base',   'kb.read'],
             ['questions',     '/projects/questions/', 'feather-help-circle', 'Open questions', 'questions.use'],   // db/026, db/027: the board — anyone posts, anyone responds
+            ['documents',     '/projects/documents/', 'feather-file-text',   'Documents',      'documents.use'],   // db/028: what may help the project — anyone uploads, everyone sees
             ['tests',         '/tests/',        'feather-check-square', 'Test cases',      'tests.read'],
         ],
         'Work' => [
@@ -51,9 +52,9 @@ function nav_groups(): array
             ['my-settings',   '/settings/',            'feather-settings',    'My settings',     'tickets.view_own'],
         ],
     ];
-    // db/027: the question board is the house's — an invited external holds the base role and still has no board
+    // db/027, db/028: the question board and the documents are the house's — an invited external holds the base role and still has neither
     if (!empty(current_member()['is_external'])) {
-        $groups['Help'] = array_values(array_filter($groups['Help'], static fn (array $item): bool => $item[0] !== 'questions'));
+        $groups['Help'] = array_values(array_filter($groups['Help'], static fn (array $item): bool => !in_array($item[0], ['questions', 'documents'], true)));
     }
     return $groups;
 }
@@ -173,7 +174,7 @@ function back_link(): ?array
             }
         }
     }
-    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item', 'projects/processes' => 'the business process', 'projects/questions' => 'the question'] as $dir => $label) {
+    foreach (['tickets' => 'the ticket', 'settings/queues' => 'the queue', 'organizations' => 'the organization', 'requesters' => 'the requester', 'tests' => 'the test case', 'projects/backlog' => 'the backlog item', 'projects/processes' => 'the business process', 'projects/questions' => 'the question', 'projects/documents' => 'the document'] as $dir => $label) {
         if (preg_match('#^/' . $dir . '/\d+$#', $path)) {
             return [$back, $label];
         }

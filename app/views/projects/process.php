@@ -1,5 +1,5 @@
 <?php /** One business process as a dashboard (screen `business-process-view`). Data: bp, ancestors, children, all (active processes, tree order), module (or null), tickets, ticketCounts {seen, open, hidden}, allTickets,
-          cases, seesTests, items, sprints (each with items, done), questions (open first), history, manage (tests.manage), canWrite (projects.write), allModules, tz, here, notice */
+          cases, seesTests, items, sprints (each with items, done), questions (open first), documents (newest first), seesDocuments, history, manage (tests.manage), canWrite (projects.write), allModules, tz, here, notice */
 $pid = (int) $bp['process_id']; $gone = $bp['archived_at'] !== null; $self = '/projects/processes/' . $pid;
 $form = static fn (string $action, string $inner, string $extra = ''): string => '<form method="post" action="' . $action . '" hx-post="' . $action . '" hx-target="#flash" ' . $extra . '>' . csrf_field() . '<input type="hidden" name="return_to" value="' . e($self) . '">' . $inner . '</form>';
 $names = array_column($all, 'name', 'process_id');
@@ -29,6 +29,7 @@ $openItems = count(array_filter($items, static fn (array $b): bool => !in_array(
         <?= $tile('business-process-tile-items', 'layers', (string) $openItems, 'backlog item' . ($openItems === 1 ? '' : 's') . ' in work of ' . count($items), '#business-process-items') ?>
         <?= $tile('business-process-tile-sprints', 'calendar', (string) count($sprints), 'sprint' . (count($sprints) === 1 ? '' : 's') . ' updated it', '#business-process-sprints') ?>
         <?= $tile('business-process-tile-questions', 'help-circle', (string) count($openQs), 'open question' . (count($openQs) === 1 ? '' : 's') . ' of ' . (count($openQs) + count($answeredQs)), '#business-process-questions') ?>
+        <?php if ($seesDocuments): ?><?= $tile('business-process-tile-documents', 'file-text', (string) count($documents), 'document' . (count($documents) === 1 ? '' : 's'), '#business-process-documents') ?><?php endif; ?>
         <?= $tile('business-process-tile-tests', 'check-square', $seesTests ? (string) count($cases) : '—', 'test case' . (count($cases) === 1 ? '' : 's'), '#business-process-tests') ?>
     </div>
     <div class="row g-3">
@@ -112,6 +113,21 @@ $openItems = count(array_filter($items, static fn (array $b): bool => !in_array(
                     . '<button type="submit" class="btn btn-light btn-touch" id="business-process-child-add-btn"><i class="feather-plus me-1"></i>Add</button>', 'class="d-flex flex-wrap gap-2 mt-2" id="business-process-child-form"') ?>
                 <?php endif; ?>
             </div></div>
+
+            <?php if ($seesDocuments): ?>
+            <div class="card mb-3" id="business-process-documents"><div class="card-header d-flex align-items-center gap-2"><h5 class="card-title mb-0 flex-grow-1">Documents (<?= count($documents) ?>)</h5>
+                <?= hx_link(with_back('/projects/documents/?process=' . $pid, $here), 'In the list', 'fs-12 fw-semibold', 'id="business-process-documents-all"') ?>
+                <?php if (!$gone): ?><?= hx_link(with_back('/projects/documents/new?process=' . $pid, $here), '<i class="feather-upload me-1"></i>Upload', 'btn btn-light btn-sm', 'id="business-process-document-upload"') ?><?php endif; ?></div><div class="card-body p-0">
+                <?php if ($documents === []): ?><div class="fs-12 text-muted p-3" id="business-process-documents-empty">No document has been uploaded for this process. Anything that may help — an invoice, a procedure, a spreadsheet — goes here.</div><?php endif; ?>
+                <?php foreach ($documents as $x): $xid = (int) $x['document_id']; ?>
+                <div class="px-3 py-2 border-bottom d-flex flex-wrap align-items-center gap-2" id="business-process-document-<?= $xid ?>">
+                    <div class="flex-grow-1 min-w-0"><?= hx_link(with_back('/projects/documents/' . $xid, $here), '<span class="text-muted fs-12">' . e($x['number']) . '</span> <span class="fw-semibold">' . e($x['title']) . '</span>', 'text-dark text-break') ?>
+                        <div class="fs-12 text-muted text-break"><?= e(implode(' · ', array_filter([$x['filename'], document_size_words($x['byte_size']), $x['uploaded_by_name'], format_ts($x['created_at'], $tz, 'M j, Y')]))) ?><?= $underName($x['business_process_id']) ?></div></div>
+                    <a href="/projects/documents/get.php?id=<?= $xid ?>&amp;download=1" class="btn btn-light btn-sm" id="business-process-document-<?= $xid ?>-download" aria-label="Download <?= e($x['filename']) ?>" title="Download"><i class="feather-download"></i></a>
+                </div>
+                <?php endforeach; ?>
+            </div></div>
+            <?php endif; ?>
 
             <?php if ($seesTests): ?>
             <div class="card mb-3" id="business-process-tests"><div class="card-header d-flex align-items-center"><h5 class="card-title mb-0 flex-grow-1">Test cases (<?= count($cases) ?>)</h5>

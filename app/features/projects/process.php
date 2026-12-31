@@ -91,7 +91,7 @@ function process_sprints(PDO $pdo, array $items): array
  * items — added, planned into a sprint, submitted, approved, sent back, dropped. Each event: at, who, icon, words, url (or null),
  * process (the name of the process under this one it happened to, or null).
  */
-function process_history(PDO $pdo, array $place, array $tickets, array $cases, array $items, array $questions = [], int $limit = 60): array
+function process_history(PDO $pdo, array $place, array $tickets, array $cases, array $items, array $questions = [], int $limit = 60, array $documents = []): array
 {
     $id = $place['process']['process_id'];
     $in = implode(',', array_map('intval', $place['tree_ids']));
@@ -172,6 +172,7 @@ function process_history(PDO $pdo, array $place, array $tickets, array $cases, a
         }
     }
     $ev = array_merge($ev, question_history_events($pdo, $questions, $under));                     // db/026: asked, answered, asked again, withdrawn
+    $ev = array_merge($ev, document_history_events($documents, $under));                           // db/028: uploaded
     usort($ev, static fn (array $a, array $b): int => strcmp((string) $b['at'], (string) $a['at']));
     return array_slice($ev, 0, $limit);
 }

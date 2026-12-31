@@ -294,8 +294,12 @@ Screens:
 | `stakeholder-question-view` | `/projects/questions/{id}` | one question of the board: who it is for, what the asker was working on, the response chosen as its answer and every response |
 | `stakeholder-question-add` | `/projects/questions/new` | to post a question on the board without stopping work — only the question itself is needed (params: `process`, `item`, `ticket`) |
 | `stakeholder-question-edit` | `/projects/questions/{id}/edit` | to change an open question of the board: its words, detail, business process and who it is for |
+| `project-documents` | `/projects/documents/` | the documents uploaded to help the project — a vendor's invoice, a procedure, a spreadsheet — newest first, all or those of one business process (params: `q`, `process` = an id (it and everything under it) or none, `mine` = yes) |
+| `project-document-view` | `/projects/documents/{id}` | one document: its title, what it is, the business process it is about, who uploaded it, and the file to open or download |
+| `project-document-add` | `/projects/documents/new` | to upload a document that may help the project and say which business process it is about (params: `process`) |
+| `project-document-edit` | `/projects/documents/{id}/edit` | to change a document's title, description and business process (the file stays) |
 | `project-structure` | `/projects/structure/` | the projects, their modules and the business processes of each module as a tree that opens and closes; a lead adds, renames and archives projects and modules; a process's name opens its dashboard (params: `archived`) |
-| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
+| `business-process-view` | `/projects/processes/{id}` | one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered questions about it, the documents uploaded for it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it (params: `tickets` = all) |
 | `sprints` | `/projects/sprints/` | the sprints and how many backlog items each holds; a lead adds and changes them (params: `closed`) |
 | `project-approvals` | `/projects/approvals` | the build prompts waiting for approval, and what was approved or sent back lately |
 
@@ -335,6 +339,20 @@ and does not want to stop for. Anyone posts one (`stakeholder_question_ask`) and
 person or an agent; the question stays open until its asker or a lead marks the response that settled it
 (`stakeholder_question_resolve`), which is refused to an agent: a person says what answered it.
 `member` here = everyone holding `questions.use`, which every role does.
+
+Actions (base `/projects/documents/`):
+
+| Action | File | Params | Undo | Confirm | Agent approval | Log | Who |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `project_document_add` | `save.php` | **file** (multipart; one file a document), title (the file's name stands in when left out), description (what it is and why it helps), business_process (the process it is about; optional) | project_document_delete | | | `project_document.add` | member |
+| `project_document_update` | `save.php` | **project_document**, title, description, business_process (empty takes it off its process) | restore prior | | | `project_document.update` | own or lead |
+| `project_document_delete` | `delete.php` | **project_document** | — | ✔ | | `project_document.delete` | own or lead |
+
+A project document (`DOC-1001`; `docs/build-specs/project-documents.md`; db/028) is a file someone uploaded because it may help
+the project; like a question it may name a business process, and that process's dashboard lists it. Everyone holding
+`documents.use` — every role, until the owner narrows it to one — sees every document, uploads and downloads
+(`/projects/documents/get.php?id=`); `member` in this table = those people. Whoever uploaded a document, or a lead, changes
+what is said about it and removes it; removing deletes the file and is refused to an agent.
 
 Actions (base `/projects/structure/`):
 

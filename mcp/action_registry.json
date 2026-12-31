@@ -1,6 +1,6 @@
 {
     "generated_from": "docs/business-os-action-manifest.md",
-    "generated_at": "2026-12-31T16:11:50+00:00",
+    "generated_at": "2026-12-31T16:23:56+00:00",
     "screens": {
         "dashboard": {
             "screen": "dashboard",
@@ -567,6 +567,48 @@
             "built": true,
             "stub": false
         },
+        "project-documents": {
+            "screen": "project-documents",
+            "url": "/projects/documents/",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "the documents uploaded to help the project — a vendor's invoice, a procedure, a spreadsheet — newest first, all or those of one business process",
+            "params": [
+                "q",
+                "process",
+                "mine"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "project-document-view": {
+            "screen": "project-document-view",
+            "url": "/projects/documents/{id}",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "one document: its title, what it is, the business process it is about, who uploaded it, and the file to open or download",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
+        "project-document-add": {
+            "screen": "project-document-add",
+            "url": "/projects/documents/new",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "to upload a document that may help the project and say which business process it is about",
+            "params": [
+                "process"
+            ],
+            "built": true,
+            "stub": false
+        },
+        "project-document-edit": {
+            "screen": "project-document-edit",
+            "url": "/projects/documents/{id}/edit",
+            "section": "Projects: the backlog, sprints and approvals",
+            "when": "to change a document's title, description and business process (the file stays)",
+            "params": [],
+            "built": true,
+            "stub": false
+        },
         "project-structure": {
             "screen": "project-structure",
             "url": "/projects/structure/",
@@ -582,7 +624,7 @@
             "screen": "business-process-view",
             "url": "/projects/processes/{id}",
             "section": "Projects: the backlog, sprints and approvals",
-            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered questions about it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
+            "when": "one business process as a dashboard: its place in the tree, its description, the tickets and test cases that name it, the open and answered questions about it, the documents uploaded for it, the backlog items that change it, the sprints those were planned into, and its history — all counting the processes under it",
             "params": [
                 "tickets"
             ],
@@ -4213,6 +4255,99 @@
             "confirm": true,
             "approval": null,
             "log_event": "stakeholder_question.withdraw",
+            "who": "own or lead",
+            "built": true
+        },
+        "project_document_add": {
+            "action": "project_document_add",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/documents/save.php",
+            "params": [
+                {
+                    "name": "file",
+                    "required": true,
+                    "repeated": false,
+                    "hint": "multipart; one file a document"
+                },
+                {
+                    "name": "title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the file's name stands in when left out"
+                },
+                {
+                    "name": "description",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "what it is and why it helps"
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "the process it is about; optional"
+                }
+            ],
+            "undo": "project_document_delete",
+            "confirm": false,
+            "approval": null,
+            "log_event": "project_document.add",
+            "who": "member",
+            "built": true
+        },
+        "project_document_update": {
+            "action": "project_document_update",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/documents/save.php",
+            "params": [
+                {
+                    "name": "project_document",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "title",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "description",
+                    "required": false,
+                    "repeated": false,
+                    "hint": ""
+                },
+                {
+                    "name": "business_process",
+                    "required": false,
+                    "repeated": false,
+                    "hint": "empty takes it off its process"
+                }
+            ],
+            "undo": "restore prior",
+            "confirm": false,
+            "approval": null,
+            "log_event": "project_document.update",
+            "who": "own or lead",
+            "built": true
+        },
+        "project_document_delete": {
+            "action": "project_document_delete",
+            "section": "Projects: the backlog, sprints and approvals",
+            "endpoint": "/projects/documents/delete.php",
+            "params": [
+                {
+                    "name": "project_document",
+                    "required": true,
+                    "repeated": false,
+                    "hint": ""
+                }
+            ],
+            "undo": null,
+            "confirm": true,
+            "approval": null,
+            "log_event": "project_document.delete",
             "who": "own or lead",
             "built": true
         },
