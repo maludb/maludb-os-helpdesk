@@ -14,7 +14,7 @@ function notify_is_eval(): bool
     return !empty($GLOBALS['__run_facts']['is_eval']) || !empty($GLOBALS['__eval_run']);
 }
 
-function notify_member(PDO $pdo, int $memberId, string $kind, ?int $ticketId, string $subject, string $body, ?string $dedupe = null, ?int $messageId = null): int
+function notify_member(PDO $pdo, int $memberId, string $kind, ?int $ticketId, string $subject, string $body, ?string $dedupe = null, ?int $messageId = null, ?int $questionId = null): int
 {
     if ($memberId < 1 || notify_is_eval()) {
         return 0;
@@ -26,7 +26,7 @@ function notify_member(PDO $pdo, int $memberId, string $kind, ?int $ticketId, st
         return 0;
     }
     $prefs = find_prefs($pdo, $memberId);
-    $pdo->prepare('INSERT INTO notifications (member_id, kind, ticket_id, title, body) VALUES (:m, :k, :t, :s, :b)')->execute(['m' => $memberId, 'k' => $kind, 't' => $ticketId, 's' => mb_substr($subject, 0, 300), 'b' => excerpt($body, 200)]);
+    $pdo->prepare('INSERT INTO notifications (member_id, kind, ticket_id, title, body, stakeholder_question_id) VALUES (:m, :k, :t, :s, :b, :q)')->execute(['m' => $memberId, 'k' => $kind, 't' => $ticketId, 's' => mb_substr($subject, 0, 300), 'b' => excerpt($body, 200), 'q' => $questionId]);   // db/029: a notice about a question of the board opens it
     $n = 1;
     if ($member['member_kind'] === 'agent') {
         return $n;                                                     // an agent is dispatched or reads its queue; no mail, no text

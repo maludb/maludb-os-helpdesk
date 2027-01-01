@@ -222,5 +222,36 @@ ok(str_contains(page($priya, '/projects/questions/' . $q7)['body'], 'Claude Code
 ok($code === 0 && $code2 === 0 && str_contains($out2, 'Return merchandise authorization.') && $code3 === 0 && str_contains($out3, $r7['number']) && str_contains($out3, '1 response') && $row($q7)['state'] === 'open', 'respond, show and list: the response is there and the question stays open');
 exec('php ' . escapeshellarg(dirname(__DIR__, 2) . '/bin/question') . ' ask ' . escapeshellarg('SMOKE nobody') . ' --as=nobody@example.invalid 2>&1', $o, $code);
 ok($code === 1 && (int) one("SELECT count(*) FROM stakeholder_questions WHERE question = 'SMOKE nobody'") === 0, 'someone Help Desk does not know posts nothing');
+
+echo "12. telling people (db/029)\n";
+$told = static fn (int $member, int $question): array => array_column(q('SELECT kind FROM notifications WHERE member_id = :m AND stakeholder_question_id = :q ORDER BY id', ['m' => $member, 'q' => $question]), 'kind');
+$mailed = static fn (int $member, int $question): array => array_column(q("SELECT kind FROM notification_outbox WHERE member_id = :m AND channel = 'email' AND dedupe_key LIKE :d ORDER BY id", ['m' => $member, 'd' => 'sq:' . $question . ':%']), 'kind');
+[$c, $b] = act($lena, '/projects/questions/save.php', ['question' => 'SMOKE notify: who signs off a credit note?', 'ask_member' => 26]);
+$q8 = (int) $b['record_id'];
+ok($told(26, $q8) === ['question_put_to_me'] && $told(29, $q8) === ['question_posted'] && $told(27, $q8) === ['question_posted'] && $told(28, $q8) === [] && $told(31, $q8) === [] && $told(40, $q8) === [],
+    'posted: the person it names is told it is theirs, the rest of the board that it was asked; not the asker, an invited external or an agent');
+ok($mailed(26, $q8) === ['question_put_to_me'] && $mailed(29, $q8) === [], 'the named person gets an email by default; the others only in the application');
+$body = (string) one("SELECT body FROM notification_outbox WHERE member_id = 26 AND dedupe_key LIKE :d", ['d' => 'sq:' . $q8 . ':%']);
+ok(str_contains($body, 'who signs off a credit note?') && str_contains($body, '/projects/questions/' . $q8), 'the email carries the question and its address');
+[$c, $b] = act($priya, '/projects/questions/answer.php', ['stakeholder_question' => $q8, 'answer' => 'The controller signs it off.']);
+$e8 = (int) one("SELECT max(id) FROM stakeholder_question_entries WHERE question_id = :q", ['q' => $q8]);
+ok($c === 200 && $told(28, $q8) === ['question_answered'] && $mailed(28, $q8) === ['question_answered'] && $told(26, $q8) === ['question_put_to_me'] && $told(29, $q8) === ['question_posted'], 'a response: the asker is told, by email too; nobody else');
+[$c, $b] = act($lena, '/projects/questions/answer.php', ['stakeholder_question' => $q8, 'answer' => 'Thanks.']);
+ok($c === 200 && $told(28, $q8) === ['question_answered'], 'her own response on her own question tells nobody');
+[$c, $b] = act($lena, '/projects/questions/resolve.php', ['stakeholder_question' => $q8, 'entry' => $e8]);
+ok($c === 200 && $told(26, $q8) === ['question_put_to_me', 'question_answered'] && $told(28, $q8) === ['question_answered'] && str_contains((string) one('SELECT title FROM notifications WHERE member_id = 26 AND stakeholder_question_id = :q ORDER BY id DESC LIMIT 1', ['q' => $q8]), 'your response was marked as the answer'),
+    'marked answered by its asker: whoever wrote the response is told theirs settled it');
+[$c, $b] = act($marco, '/projects/questions/save.php', ['question' => 'SMOKE notify: is a credit note taxed?']);
+$q9 = (int) $b['record_id'];
+act($priya, '/projects/questions/answer.php', ['stakeholder_question' => $q9, 'answer' => 'Yes, as the invoice was.']);
+$e9 = (int) one("SELECT max(id) FROM stakeholder_question_entries WHERE question_id = :q", ['q' => $q9]);
+[$c, $b] = act($lena, '/projects/questions/resolve.php', ['stakeholder_question' => $q9, 'entry' => $e9]);
+ok($c === 200 && $told(27, $q9) === ['question_answered', 'question_answered'] && $told(26, $q9) === ['question_posted', 'question_answered'], 'marked answered by a lead: the asker is told it is answered, the author that theirs was chosen');
+$r = page($priya, '/notifications');
+ok($r['code'] === 200 && str_contains($r['body'], '/projects/questions/' . $q8) && str_contains($r['body'], 'a question for you: SMOKE notify'), 'her notifications open the question');
+ok(str_contains(page($priya, '/settings/')['body'], 'A question is posted on the board'), 'the settings let a person choose each of the three');
+[$code, $out] = $run('ask ' . escapeshellarg('SMOKE notify terminal: what is a pro-forma invoice?') . ' --agent');
+$q10 = (int) one("SELECT id FROM stakeholder_questions WHERE question LIKE 'SMOKE notify terminal:%'");
+ok($code === 0 && $told(26, $q10) === ['question_posted'] && $told(27, $q10) === [], 'a question from a terminal tells the board too');
 kernel_state(function ($s) { unset($s['facts']); return $s; });
 finish();

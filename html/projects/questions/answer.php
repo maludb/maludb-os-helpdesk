@@ -34,8 +34,11 @@ hd_guard($pdo, static function () use ($pdo, $q, $body, $givenBy, $settles): voi
     $me = (int) current_member_id();
     $entry = answer_question($pdo, $q['question_id'], $body, $givenBy, $me);
     question_log($pdo, $q, 'stakeholder_question.answer', ['ticket_id' => $q['ticket_id'], 'after' => ['number' => $q['number'], 'entry_id' => $entry, 'recorded_for_someone' => $givenBy !== null]]);
-    if ($settles) {
+    if (!$settles) {
+        question_notify_response($pdo, $q, $entry, $body, $givenBy ?? question_author_words(current_member()['display_name'] ?? null, current_member()['member_kind'] ?? null, null), $me);   // db/029
+    } else {
         $from = resolve_question($pdo, $q['question_id'], $entry, $me);
+        question_notify_resolved($pdo, $q, $entry, $me);
         question_log($pdo, $q, 'stakeholder_question.resolve', ['ticket_id' => $q['ticket_id'], 'before' => ['state' => $from], 'after' => ['state' => 'answered', 'number' => $q['number'], 'entry_id' => $entry]]);
     }
     $pdo->commit();

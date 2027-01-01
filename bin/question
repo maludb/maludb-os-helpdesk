@@ -99,6 +99,7 @@ try {
         $id = save_question($pdo, null, ['question' => $question, 'detail' => $detail, 'business_process_id' => $process, 'ask_kind' => null, 'ask_member_id' => $for, 'ticket_id' => null, 'backlog_item_id' => null], $me, $agent);
         $q = find_question($pdo, $id);
         question_log($pdo, $q, 'stakeholder_question.ask', ['after' => ['number' => $q['number'], 'state' => 'open', 'question' => $q['question'], 'has_detail' => $detail !== null, 'business_process_id' => $process, 'ask_member_id' => $for, 'via' => 'terminal', 'agent' => $agent]]);
+        question_notify_posted($pdo, $q, $me);
         $pdo->commit();
         echo 'Posted ' . $q['number'] . ' — ' . rtrim(app_url(), '/') . '/projects/questions/' . $id . "\n";
         exit(0);
@@ -107,7 +108,9 @@ try {
     if ($q['state'] === 'withdrawn') {
         $fail($q['number'] . ' was withdrawn; it takes no response.');
     }
-    $entry = answer_question($pdo, $q['question_id'], $words($args[1] ?? '', 20000, 'The response'), null, $me, $agent);
+    $body = $words($args[1] ?? '', 20000, 'The response');
+    $entry = answer_question($pdo, $q['question_id'], $body, null, $me, $agent);
+    question_notify_response($pdo, $q, $entry, $body, question_author_words(current_member()['display_name'], 'human', $agent), $me);
     question_log($pdo, $q, 'stakeholder_question.answer', ['ticket_id' => $q['ticket_id'], 'after' => ['number' => $q['number'], 'entry_id' => $entry, 'via' => 'terminal', 'agent' => $agent]]);
     $pdo->commit();
     echo 'Responded to ' . $q['number'] . ' — ' . rtrim(app_url(), '/') . '/projects/questions/' . $q['question_id'] . "\n";

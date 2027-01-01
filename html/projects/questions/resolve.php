@@ -25,6 +25,7 @@ if ($entry === $q['answer_entry_id']) {
 hd_guard($pdo, static function () use ($pdo, $q, $entry): void {
     $pdo->beginTransaction();
     $from = resolve_question($pdo, $q['question_id'], $entry, (int) current_member_id());
+    question_notify_resolved($pdo, $q, $entry, (int) current_member_id());           // db/029: the asker, and whoever wrote the response
     question_log($pdo, $q, 'stakeholder_question.resolve', ['ticket_id' => $q['ticket_id'], 'before' => ['state' => $from], 'after' => ['state' => 'answered', 'number' => $q['number'], 'entry_id' => $entry]]);
     $pdo->commit();
 });

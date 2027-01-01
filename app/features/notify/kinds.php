@@ -9,5 +9,7 @@ function notify_kinds(): array
             'cc_added' => ['the person copied', 'I am added as a CC', 'copied you'], 'new_in_queue' => ["the queue's leads", 'A new ticket lands in my queue', 'landed in your queue'], 'followed_changed' => ['followers', 'A ticket I follow changes', 'changed'],
             'sla_warning' => ["the assignee and the queue's leads", 'A response or resolution is about to be late', 'is about to be late'], 'sla_breached' => ["the assignee and the queue's leads", 'A response or resolution is late', 'is late'],
             'pending_elapsed' => ['the assignee', "A pending ticket's wait runs out", 'waited long enough'], 'rated' => ['the assignee', 'A requester rates a ticket I worked', 'was rated'], 'escalated' => ['the person an agent handed it to', 'A ticket is escalated', 'was handed to you'],
-            'survey' => ['the requester', 'A survey answer comes in', 'how did we do?']];
+            'survey' => ['the requester', 'A survey answer comes in', 'how did we do?'],
+            'question_posted' => ['everyone on the question board', 'A question is posted on the board', 'was asked'], 'question_put_to_me' => ['the person a question names', 'A question is put to me by name', 'is for you'],
+            'question_answered' => ['the asker; the author of the chosen response', 'Someone responds to a question I asked, or my response is marked as the answer', 'got a response']];   // db/029
 }

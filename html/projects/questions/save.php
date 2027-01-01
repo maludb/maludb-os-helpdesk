@@ -55,6 +55,7 @@ $new = hd_guard($pdo, static function () use ($pdo, $me, $id, $cur, $f, $loggabl
     $after = find_question($pdo, $newId);
     if ($cur === null) {
         question_log($pdo, $after, 'stakeholder_question.ask', ['ticket_id' => $f['ticket_id'], 'after' => ['number' => $after['number'], 'state' => 'open'] + $loggable($after)]);
+        question_notify_posted($pdo, $after, $me);                                       // db/029: the board is told; the person it names, that it is theirs
     } else {
         $d = hd_diff($loggable($cur), $loggable($after));
         if ($d['after'] !== []) {

@@ -17,7 +17,7 @@ function present_token(array $t): array
 
 function present_notification(array $n): array
 {
-    return ['notification_id' => (int) $n['notification_id'], 'kind' => $n['kind'], 'ticket_id' => $n['ticket_id'] !== null ? (int) $n['ticket_id'] : null,
+    return ['notification_id' => (int) $n['notification_id'], 'kind' => $n['kind'], 'ticket_id' => $n['ticket_id'] !== null ? (int) $n['ticket_id'] : null, 'stakeholder_question_id' => ($n['stakeholder_question_id'] ?? null) !== null ? (int) $n['stakeholder_question_id'] : null,
             'title' => $n['title'], 'body' => $n['body'], 'read' => $n['read_at'] !== null, 'created_at' => json_ts($n['created_at'])];
 }
 

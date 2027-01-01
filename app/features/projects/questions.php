@@ -328,6 +328,55 @@ function withdraw_question(PDO $pdo, int $id, ?string $note, int $by): string
     return $from;
 }
 
+// ---- telling people (db/029): posted → everyone on the board, and by name the person it is put to; a response → its asker; marked answered → its asker and the response's author
+function question_notice(PDO $pdo, int $to, string $kind, array $q, string $subject, string $body, string $dedupe): int
+{
+    return notify_member($pdo, $to, $kind, null, $q['number'] . ' — ' . $subject, $body . "\n\nSee it here: " . app_url('/projects/questions/' . $q['question_id']), 'sq:' . $q['question_id'] . ':' . $dedupe, null, $q['question_id']);
+}
+
+/** A question was posted by $by: every person on the board is told in the application (by email when they chose it); the person it names is told it is theirs. How many were told. */
+function question_notify_posted(PDO $pdo, array $q, int $by): int
+{
+    $who = question_author_words($q['asked_by_name'], $q['asked_by_kind'], $q['asked_agent_name']);
+    $body = $who . ' asks: ' . $q['question'] . ($q['detail'] === null ? '' : "\n\n" . $q['detail']);
+    $n = 0;
+    foreach ($pdo->query("SELECT id FROM members WHERE member_kind = 'human' AND status = 'active' AND capability IS NOT NULL AND NOT is_external ORDER BY id LIMIT 2000")->fetchAll(PDO::FETCH_COLUMN) as $m) {
+        $m = (int) $m;
+        if ($m === $by) {
+            continue;
+        }
+        $named = $m === $q['ask_member_id'];
+        $n += question_notice($pdo, $m, $named ? 'question_put_to_me' : 'question_posted', $q, ($named ? 'a question for you: ' : 'a new question: ') . excerpt($q['question'], 120), $body, 'posted') > 0 ? 1 : 0;
+    }
+    return $n;
+}
+
+/** Someone responded: whoever asked is told (not when they wrote it themselves). $who: the responder as people read it. */
+function question_notify_response(PDO $pdo, array $q, int $entryId, string $body, string $who, int $by): int
+{
+    return $q['asked_by'] === null || $q['asked_by'] === $by ? 0 : question_notice($pdo, $q['asked_by'], 'question_answered', $q, $who . ' responded: ' . excerpt($q['question'], 100), $who . ' responded to "' . $q['question'] . "\":\n\n" . $body, 'e' . $entryId);
+}
+
+/** A response was marked as the answer by $by: the asker is told (when a lead did it), and the response's author that theirs settled it. */
+function question_notify_resolved(PDO $pdo, array $q, int $entryId, int $by): int
+{
+    $st = $pdo->prepare('SELECT e.created_by, e.body, m.display_name FROM stakeholder_question_entries e LEFT JOIN members m ON m.id = :by WHERE e.id = :e');
+    $st->execute(['e' => $entryId, 'by' => $by]);
+    $e = $st->fetch();
+    if ($e === false) {
+        return 0;
+    }
+    $n = 0;
+    $author = $e['created_by'] === null ? null : (int) $e['created_by'];
+    if ($author !== null && $author !== $by) {
+        $n += question_notice($pdo, $author, 'question_answered', $q, 'your response was marked as the answer: ' . excerpt($q['question'], 90), ($e['display_name'] ?? 'Someone') . ' marked your response as the answer to "' . $q['question'] . "\":\n\n" . $e['body'], 'r' . $entryId . ':author');
+    }
+    if ($q['asked_by'] !== null && $q['asked_by'] !== $by && $q['asked_by'] !== $author) {
+        $n += question_notice($pdo, $q['asked_by'], 'question_answered', $q, 'answered: ' . excerpt($q['question'], 110), ($e['display_name'] ?? 'Someone') . ' marked a response as the answer to "' . $q['question'] . "\":\n\n" . $e['body'], 'r' . $entryId . ':asker');
+    }
+    return $n;
+}
+
 /** The history of the questions on a business process's dashboard: asked, answered, asked again, withdrawn. $questions: find_process_questions(). Events as process_history()'s. */
 function question_history_events(PDO $pdo, array $questions, callable $under): array
 {

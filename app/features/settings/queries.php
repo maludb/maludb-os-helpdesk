@@ -22,6 +22,9 @@ const NOTICE_KINDS = [
     'escalated'        => 'A ticket is escalated',
     'rated'            => 'A requester rates a ticket I worked',
     'survey'           => 'A survey answer comes in',
+    'question_posted'    => 'A question is posted on the board',                                            // db/029: the question board
+    'question_put_to_me' => 'A question is put to me by name',
+    'question_answered'  => 'Someone responds to a question I asked, or my response is marked as the answer',
 ];
 
 /** The person's choices, or the table's defaults when they never saved any. */
@@ -80,7 +83,7 @@ function last_text_refusal(PDO $pdo, int $memberId): ?string
 /** The member's own notifications, unread first then newest (mcp_notifications shows only one's own). */
 function find_my_notifications(PDO $pdo, int $memberId, bool $unreadOnly): array
 {
-    $st = $pdo->prepare('SELECT notification_id, kind, ticket_id, title, body, read_at, created_at FROM mcp_notifications'
+    $st = $pdo->prepare('SELECT notification_id, kind, ticket_id, stakeholder_question_id, title, body, read_at, created_at FROM mcp_notifications'
         . ($unreadOnly ? ' WHERE read_at IS NULL' : '') . ' ORDER BY (read_at IS NULL) DESC, created_at DESC LIMIT 100');
     $st->execute();
     return $st->fetchAll();

@@ -187,6 +187,27 @@ to `config/.env`, writes through the same functions as the screens, and logs eac
 
 **Proof** — `tests/projects/questions.php` (75 checks) and the browser proof, in `tests/projects/run.sh`.
 
-**Not built** — telling people (no notice when a question is posted, responded to or answered); a way for one of the OS's
+**Not built** — (telling people: built, §9); a way for one of the OS's
 hired agents to *read* the board (it posts and responds through the actions; there is no records view yet); owners of
 business processes; a backlog item made from an answer; asking from the other applications' Helpdesk menu.
+
+## 9. Telling people (the owner, 2027-01-01; db/029)
+
+The owner's words: "add notifications when a question is posted or answered."
+
+| When | Who is told | Kind | Email by default |
+| --- | --- | --- | --- |
+| A question is posted | everyone on the board except its asker | `question_posted` | no — in the application; a person turns the email on in My settings |
+| …and it names a person | that person | `question_put_to_me` | yes |
+| Someone responds | whoever asked (not for their own response) | `question_answered` | yes |
+| A response is marked as the answer | the response's author; and the asker when a lead marked it | `question_answered` | yes |
+
+- Every notice is in the bell and on `/notifications`, and its title opens the question (`notifications.stakeholder_question_id`).
+  The email carries the question (or the response) and the question's address. The three kinds are in My settings.
+- An agent is never mailed (as everywhere); an invited external is not told. A question from `bin/question` tells the board
+  the same way, and a response from it tells the asker.
+- Not told: reopening, withdrawing, a change to the question's words; responders are not told of later responses.
+- These are my choices of who and which are on by default — the owner asked only for "posted or answered".
+- Code: `question_notify_posted()`, `question_notify_response()`, `question_notify_resolved()` in
+  `app/features/projects/questions.php`, through `notify_member()` (which gained a last argument, the question's id).
+  Proof: section 12 of `tests/projects/questions.php` (85 checks in all).

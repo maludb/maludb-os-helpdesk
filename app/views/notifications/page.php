@@ -12,7 +12,7 @@
             <div class="empty-state" id="notifications-empty">
                 <span class="avatar-text avatar-lg rounded"><i class="feather-bell"></i></span>
                 <div><div class="fw-semibold">Nothing yet</div>
-                    <div class="fs-12 text-muted">When a ticket is assigned to you, replied to or about to be late, it is listed here. <?= hx_link('/settings/', 'Choose what you are told', 'fw-semibold') ?>.</div></div>
+                    <div class="fs-12 text-muted">When a ticket is assigned to you, replied to or about to be late, or a question is posted or answered, it is listed here. <?= hx_link('/settings/', 'Choose what you are told', 'fw-semibold') ?>.</div></div>
             </div>
         </div></div>
     <?php else: ?>
@@ -21,7 +21,7 @@
                 <div class="card-body d-flex align-items-start gap-3 py-3">
                     <span class="avatar-text avatar-md rounded <?= $unread ? 'bg-soft-primary text-primary' : '' ?>"><i class="feather-bell"></i></span>
                     <div class="min-w-0 flex-grow-1">
-                        <div class="fw-semibold"><?= $n['ticket_id'] !== null ? hx_link(with_back('/tickets/' . (int) $n['ticket_id'], '/notifications'), e($n['title']), 'text-dark') : e($n['title']) ?></div>
+                        <div class="fw-semibold"><?= $n['ticket_id'] !== null ? hx_link(with_back('/tickets/' . (int) $n['ticket_id'], '/notifications'), e($n['title']), 'text-dark') : (($n['stakeholder_question_id'] ?? null) !== null ? hx_link(with_back('/projects/questions/' . (int) $n['stakeholder_question_id'], '/notifications'), e($n['title']), 'text-dark') : e($n['title'])) ?></div>
                         <?php if (($n['body'] ?? '') !== ''): ?><div class="fs-12 text-muted"><?= e($n['body']) ?></div><?php endif; ?>
                         <div class="fs-11 text-muted"><?= e(format_ts($n['created_at'], $tz, 'M j, g:i A')) ?></div>
                     </div>
